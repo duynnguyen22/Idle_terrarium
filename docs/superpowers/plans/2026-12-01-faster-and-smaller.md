@@ -20,7 +20,7 @@ Measured on 2026-12-01 at commit `908006c`, branch `feat/local-save-mode`:
 | Production JS | 725.8 kB (239 kB gzip), one chunk | under 450 kB initial chunk, overlays lazy |
 | Production CSS | 120.6 kB | under 90 kB |
 | `pnpm test` | 24.8 s, 914 tests, jsdom created 76 times (39% of time) | under 12 s |
-| Frame cost on the Falls Lake preset | not yet measured (Task 1 records it) | static layer under 10% of frame, specimens no longer O(n²) |
+| Frame cost on the Falls Lake preset | 60 fps (vsync-capped), slowest frame 17 ms (headless Chromium, dev server; Task 1) | static layer under 10% of frame, specimens no longer O(n²) |
 
 Two things the request asks for are not reachable under the project rules, and this plan says so instead of pretending:
 
