@@ -7,7 +7,6 @@ import { enterRelax } from '@/components/nav/studioActions'
 import { registerWorld, unregisterWorld } from '@/engine/engineBridge'
 import { configureSpriteCache } from '@/engine/sprites/spriteCache'
 import { createWorld } from '@/engine/world'
-import { WELCOME_KEY } from '@/services/account'
 import { appStore } from '@/store/appStore'
 import { layoutModeAtom, openSheetAtom, sheetLevelAtom } from '@/store/layout'
 import { awayIndexAtom, drawerAtom, resetOverlayAtom } from '@/store/overlay'
@@ -38,7 +37,6 @@ const right = () => document.getElementById('right-sidebar')
 
 beforeEach(() => {
   appStore.set(patchStudioAtom, createDefaultState())
-  localStorage.setItem(WELCOME_KEY, '1')
   stubMedia(true)
 })
 

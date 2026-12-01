@@ -20,8 +20,7 @@ point down the table.
 | `data` | Fixed tables (plants, animals, vessels, substrates, presets) and the types every layer shares | `lib` |
 | `store` | Jotai atoms: the app state, and how it is saved to and loaded from the browser | `lib`, `data` |
 | `engine` | The simulation, canvas drawing, sound and pointer input | `lib`, `data`, `store` |
-| `auth` | Sign-in, and the backend that keeps saved gardens and the journal | `lib`, `data`, `store` |
-| `services` | Tasks that use several layers at once: the account (`src/services/account/`), the "while you were away" flow, garden saves, audio control | `lib`, `data`, `store`, `engine`, `auth` |
+| `services` | Tasks that use several layers at once: saving the studio (`studioSave.ts`), the "while you were away" flow, audio control | `lib`, `data`, `store`, `engine` |
 | `hooks` | React hooks that connect React to the layers below | all of the above |
 | `components` | React components, the screens you see | all of the above |
 
@@ -40,9 +39,9 @@ Two smaller rules:
      hooks
        |
     services
-     /    \
- engine   auth
-     \    /
+       |
+     engine
+       |
      store
        |
      data
@@ -50,8 +49,8 @@ Two smaller rules:
       lib
 ```
 
-`engine` and `auth` sit side by side. Neither may import the other. When a task needs both, it
-goes in `services`.
+When a task needs the engine and React-free app logic together (saving the live world, the
+catch-up report), it goes in `services`.
 
 ### Keeping to the table
 
@@ -87,7 +86,8 @@ that re-renders them when it changes. All atoms live in one store, `appStore` in
 - `src/store/view`, `overlay`, `toast`: view settings (depth, zoom), which overlay is open (growth
   board, away card, tour), and the toast message.
 
-Importing `appStore` also loads the saved studio state from `localStorage` and keeps it written.
+Importing `appStore` also loads the saved studio state from `localStorage`. Writing it back is the
+save controller's job ("When the studio is saved" below).
 
 ### How the two talk
 
@@ -97,9 +97,9 @@ Importing `appStore` also loads the saved studio state from `localStorage` and k
   60 times a second), which is far too often to update React. So `pushTelemetry` in
   `src/engine/simulation/telemetry` writes to the store at most once every 250 ms (about 4 times a
   second). Live gauges go to the telemetry atom. Saved fields (substrate depths, cycle progress,
-  water split) are written only when they really change, because each change rewrites the save.
-  Two things run on slower timers: the environment seed is written at most every 5 seconds, and a
-  snapshot of the world is saved at most every 60 seconds.
+  water split) are written only when they really change. Two things run on slower timers: the
+  environment seed is written at most every 5 seconds, and a snapshot of the world is committed at
+  most every 60 seconds. None of these reach `localStorage` until the next save.
 - **Components write atoms.** A slider or button sets an atom. The engine sees the new value on
   the next frame.
 - **Components change the world** through the engine bridge, or through a service that uses it.
@@ -112,10 +112,9 @@ Importing `appStore` also loads the saved studio state from `localStorage` and k
 | A decor figurine | Its entry in `DECOR` in `src/data/catalog/decor.ts`. Its drawing in `src/engine/sprites/decor/`, keyed by catalog id. If it glows at night, set `glowAt` and `glowR` on its entry. |
 | A vessel | Its entry in `VESSELS` in `src/data/vessels`. Its shape in `src/engine/geometry`, and its catalog thumbnail in `src/components/catalog/vesselPreview`. |
 | A care rule or care action | The folder `src/engine/care/`: a rule in `report.ts` (`computeCareReport`), or in `envIssues.ts` if it comes from the room (water, air, glass) or `faunaMix.ts` if it is about tankmates; an action in `actions.ts` (`runCareAction`). A new action id or issue type in `src/data/care`. |
-| A screen, panel or dialog | A component in the matching folder of `src/components/` (`layout`, `stage`, `catalog`, `account` and so on). If other code needs to open it, add an atom in `src/store/overlay`. |
+| A screen, panel or dialog | A component in the matching folder of `src/components/` (`layout`, `stage`, `catalog`, `nav` and so on). If other code needs to open it, add an atom in `src/store/overlay`. |
 | A saved setting | See "Adding a saved setting" below. |
-| A new backend | See "Adding a backend" below. |
-| A task that needs the engine and auth together | A module in `src/services/`. |
+| A task that needs the engine and the store together | A module in `src/services/`. |
 | A generic helper | `src/lib/`, only if it depends on no other layer. Otherwise put it next to the code that uses it. |
 
 ### Adding a saved setting
@@ -133,30 +132,27 @@ of the app to the current shape. The steps, all in `src/store/`:
    before writing it). Then add its name to the list in `src/store/studio/index.ts`.
 4. Bump `STUDIO_VERSION` (in `src/store/studio/persisted.ts`) and add a migration step in
    `src/store/migrations`, for example `migrateV4toV5`, that gives old saves the new field. Call
-   it from `migrate`. `migrate` runs only when a save's version differs from `STUDIO_VERSION`, and
-   garden snapshots go through it too.
+   it from `migrate`. `migrate` runs only when a save's version differs from `STUDIO_VERSION`.
 5. If a hand-edited save could hold a bad value, add a `sanitize...` function in
    `src/store/migrations` and call it from `sanitizeSaved` in `src/store/studio/storage.ts`. That
    runs on every load.
-   Garden snapshots load through `applyGardenSnapshot` in `src/services/gardenSnapshot.ts`, which
-   keeps its own per-field sanitize list, so a new `sanitize...` must be called there too.
 
 Never rename the storage key or change the shape of saved JSON. Old saves must keep loading.
 
 Small view preferences (true/false switches) are saved separately by `hydrateViewPrefs` in
 `src/store/view`.
 
-### Adding a backend
+### When the studio is saved
 
-Code in the app talks to two interfaces, never to a concrete implementation:
+`bindStudioStorage` in `src/store/studio/storage.ts` only loads. Writes go through `saveStudio` in
+`src/services/studioSave.ts`, which stashes the live world and calls `writeStudioSave`. Only
+`useSaveLifecycle` (`src/hooks/useSaveLifecycle.ts`) and the save dock call it: every
+`AUTOSAVE_MS` (2 min) and when the tab hides in auto mode, on Save or Ctrl/Cmd+S in manual mode.
+The mode is a device preference under its own key (`hydrateSaveMode` in `src/store/save.ts`).
 
-- `AuthService` (`@/auth`, defined in `src/auth/types`) for sign-in. The app's instance is
-  `authService`, exported from `@/auth`.
-- `GardenBackend` (`@/auth/backend`) for saved gardens and the journal. `createBackend` in the same
-  module builds one per account.
-
-Today both are local and keep everything in the browser. To add a real server, write a new
-implementation of the interface in `src/auth/` and point `authService` or `createBackend` at it.
+Engine commits pass `commitWorld('engine')`, so the unsaved-changes flag (`trackUnsaved`) counts
+only what the player did. A new engine-driven saved field belongs in `ENGINE_KEYS` in
+`studioSave.ts`.
 
 ## Growing a file into a folder
 
@@ -181,7 +177,7 @@ Plain sibling files are fine when a component or hook has extracted parts that o
 
 Real examples: `src/engine/care/` (rules split by kind, plus `actions.ts`),
 `src/data/catalog/` (one file per family: flora, hardscape, fauna), `src/store/studio/` (state and
-defaults, saved fields, atoms, storage) and `src/services/account/`.
+defaults, saved fields, atoms, storage).
 
 No file is exempt from the limits.
 

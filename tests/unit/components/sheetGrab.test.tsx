@@ -1,7 +1,6 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { StudioLayout } from '@/components/layout/StudioLayout'
-import { WELCOME_KEY } from '@/services/account'
 import { appStore } from '@/store/appStore'
 import { layoutModeAtom, openSheetAtom, sheetDragPxAtom, sheetLevelAtom } from '@/store/layout'
 import { drawerAtom, resetOverlayAtom } from '@/store/overlay'
@@ -25,7 +24,6 @@ const up = (y: number) => act(() => void fireEvent.pointerUp(grab(), { clientY: 
 
 beforeEach(() => {
   appStore.set(patchStudioAtom, createDefaultState())
-  localStorage.setItem(WELCOME_KEY, '1')
   vi.stubGlobal('innerHeight', 800)
   vi.stubGlobal('matchMedia', (query: string) => ({
     matches: query === PHONE,

@@ -18,12 +18,11 @@ request.
 4. [Living time](#living-time): pace, catch-up, away card, evening visit, growth board
 5. [Looking at the tank](#looking-at-the-tank): camera, depth, backdrops, performance, phone layout
 6. [Relax mode and sound](#relax-mode-and-sound)
-7. [Account and saved gardens](#account-and-saved-gardens)
-8. [Saving and loading](#saving-and-loading)
-9. [Storage key registry](#storage-key-registry)
-10. [Rules that protect players' data](#rules-that-protect-players-data)
-11. [Debugging](#debugging)
-12. [Keeping this map current](#keeping-this-map-current)
+7. [Saving and loading](#saving-and-loading): the save dock, auto and manual saving
+8. [Storage key registry](#storage-key-registry)
+9. [Rules that protect players' data](#rules-that-protect-players-data)
+10. [Debugging](#debugging)
+11. [Keeping this map current](#keeping-this-map-current)
 
 ## The screen at a glance
 
@@ -32,18 +31,18 @@ four regions:
 
 ```
 +------------------------------------------------------------------+
-| TopNav: clock & speed, lighting, utility actions, More menu,     |
-|         account chip                     (components/nav, account)
+| TopNav: clock & speed, lighting, utility actions, More menu      |
+|                                                  (components/nav)|
 +--------------+-----------------------------------+---------------+
 | LeftSidebar  | TerrariumCanvas                   | RightTelemetry|
 | six tabs:    |   the <canvas> the engine draws   | gauges, eco   |
 | Vessel Flora |   + CareToolbar, ItemInspector,   | stats,        |
 | Hardscape    |     ViewControls, AwayCard,       | Botanist's    |
-| Decor Fauna  |     TourCaption, RelaxDock,       | Notes         |
-| Room         |     PerfHud    (components/stage) | (telemetry)   |
+| Decor Fauna  |     SaveDock, TourCaption,        | Notes         |
+| Room         |     RelaxDock, PerfHud  (stage)   | (telemetry)   |
 | (catalog)    |                                   |               |
 +--------------+-----------------------------------+---------------+
-  Overlays on top: GrowthBoard (components/growth), AccountDialog
+  Overlays on top: GrowthBoard (components/growth)
 ```
 
 The engine starts in `useTerrariumEngine` (`src/hooks/useTerrariumEngine.ts`), which
@@ -155,7 +154,7 @@ Each animation frame, `createFrameLoop` (`src/hooks/engineFrameLoop.ts`) calls `
 | What the player sees | The Botanist's Notes in the right panel: a short list of warnings and tips, some with a one-click fix button. |
 | Code | Rules: `src/engine/care/report.ts` (`computeCareReport`), `envIssues.ts` (room, water, air, glass), `faunaMix.ts` (tankmates), `ranges.ts` (ideal ranges per species). Actions: `src/engine/care/actions.ts` (`runCareAction`). Ids and types: `src/data/care.ts`. UI: `src/components/telemetry/BotanistNotes.tsx`, `src/components/stage/CareToolbar.tsx`. |
 | Tests | `tests/unit/engine/care.test.ts` |
-| Watch out | The report is ordered, and a journal entry keeps only the first few issues (`MAX_ISSUES` in `src/services/account/constants.ts`). Put serious problems first. A new action needs a `CareActionId` in `src/data/care.ts` and a case in `runCareAction`. |
+| Watch out | The report is ordered: put serious problems first. A new action needs a `CareActionId` in `src/data/care.ts` and a case in `runCareAction`. |
 
 ### Gauges
 
@@ -195,10 +194,10 @@ is in [the living-time spec](superpowers/specs/2026-11-11-living-time-design.md)
 | | |
 |---|---|
 | What the player sees | Come back after 10 minutes or more, and the tank has grown. A card shows what happened while you were away. |
-| Code | Simulation: `src/engine/simulation/catchup.ts` (`runCatchUpIfDue`; `CATCHUP_MIN_GAP_MS` = 10 min, `CATCHUP_MAX_DAYS` = 30). Report text: `src/engine/simulation/report.ts`. Trigger: `src/hooks/engineCatchUp.ts` (on load, after a saved garden replaces the world, on each return to the tab). After the catch-up: `recordReport` in `src/services/awayFlow.ts`. Card: `src/components/stage/AwayCard.tsx`, `AwayCardSections.tsx`. |
+| Code | Simulation: `src/engine/simulation/catchup.ts` (`runCatchUpIfDue`; `CATCHUP_MIN_GAP_MS` = 10 min, `CATCHUP_MAX_DAYS` = 30). Report text: `src/engine/simulation/report.ts`. Trigger: `src/hooks/engineCatchUp.ts` (on load and on each return to the tab). After the catch-up: `recordReport` in `src/services/awayFlow.ts`. Card: `src/components/stage/AwayCard.tsx`, `AwayCardSections.tsx`. |
 | State | `lastSimulatedAt`, `catchupEnabled`, `worldSeed`, `awayLog` (studio atoms, saved; the log keeps the newest 12, `AWAY_LOG_MAX`). `awayIndexAtom` in `src/store/overlay.ts` (which report the card shows; not saved). |
 | Tests | `tests/unit/engine/simulation/catchup.test.ts`, `tests/unit/services/awayFlow.test.ts`, `tests/unit/components/awayCard.test.tsx`, `tests/e2e/livingTime.spec.ts` |
-| Watch out | The catch-up is **deterministic**: its random source is seeded from `worldSeed` and the start of the gap, so the same gap always gives the same result. Never use `Math.random` in a catch-up path. The catch-up waits while the account phase is `'checking'`, because sign-in may still swap in a saved garden. If a catch-up throws, `engineCatchUp.ts` skips that gap and moves `lastSimulatedAt` forward, so one bad save cannot break every reload. |
+| Watch out | The catch-up is **deterministic**: its random source is seeded from `worldSeed` and the start of the gap, so the same gap always gives the same result. Never use `Math.random` in a catch-up path. If a catch-up throws, `engineCatchUp.ts` skips that gap and moves `lastSimulatedAt` forward, so one bad save cannot break every reload. |
 
 ### "+1 day", preview gaps and the evening visit
 
@@ -226,7 +225,7 @@ is in [the living-time spec](superpowers/specs/2026-11-11-living-time-design.md)
 | Code | Camera: `src/engine/view.ts`, `src/engine/viewInput.ts`, `src/components/stage/ViewControls.tsx`, `useWheelZoom.ts`. Depth: `src/engine/render/depth.ts`. Performance: `src/engine/render/perf.ts`, `src/components/stage/PerfHud.tsx`, `src/engine/sprites/gpuImage.ts`. Backdrops: `src/data/backdrops.ts`, `src/engine/render/backdrop.ts`, `src/engine/render/backdropPainters/` (one file per scene), `src/lib/backdropPhoto.ts`, UI `src/components/catalog/BackdropSection.tsx` and its siblings. Drawing options: `src/components/nav/MoreMenuDrawingGroup.tsx`. |
 | State | `depthOnAtom`, `smoothDrawingAtom`, `perfHudAtom` in `src/store/view.ts` (saved under their own key). `zoomPctAtom`, `perfTextAtom` (not saved). `backdrop`, `backdropHaze` (studio atoms, saved). The camera itself is `world.view`. |
 | Tests | `tests/unit/engine/view.test.ts`, `viewInput.test.ts`, `depth.test.ts`, `perf.test.ts`, `backdrop.test.ts`, `tests/unit/lib/backdropPhoto.test.ts`, `tests/e2e/view.spec.ts` |
-| Watch out | View preferences describe the device, not the garden. They never go into the studio save or a garden snapshot. The canvas backing store is sized only in `useTerrariumEngine` (setting width or height clears the canvas), so do not size it anywhere else. |
+| Watch out | View preferences describe the device, not the garden. They never go into the studio save. The canvas backing store is sized only in `useTerrariumEngine` (setting width or height clears the canvas), so do not size it anywhere else. |
 
 Saving a PNG of the tank: `src/lib/snapshot.ts` (`exportSnapshotPng`; file name
 `botanica-living-biosphere-day-N`). Tested in `tests/unit/engine/snapshot.test.ts`.
@@ -237,7 +236,7 @@ Saving a PNG of the tank: `src/lib/snapshot.ts` (`exportSnapshotPng`; file name
 |---|---|
 | What the player sees | On a phone (width up to 640 px) a tab bar sits at the bottom: Build, Health, Growth, Relax. Build, Health and Growth open as a bottom sheet with a grab handle: tap it to step the height, drag it down to close. Adding a catalog item shrinks the Build sheet to its peek height so the tank stays in view. In short landscape (height up to 480 px) the tabs become a left rail with a fifth More tab, the top bar is gone, and the panels open beside the rail. The More menu gains the Time, Live, Pause, 1×, 5×, +1 day, sound and snapshot rows that the phone top bar has no room for. Desktop is unchanged. |
 | Code | Layout mode and sheet math: `src/hooks/useLayoutMode.ts` (mirrors the two media queries), `src/store/layout.ts` (atoms), `src/lib/sheetMath.ts` (levels, snapping, drag clamp). Reframing when a sheet or rotation changes the stage: `src/hooks/usePhoneReframe.ts`. Chrome: `src/components/layout/phone/` (`PhoneTabBar.tsx`, `TabButton.tsx`, `SheetGrab.tsx`, `PhoneSheetVars.tsx`, `sheetClasses.ts`), `src/components/layout/useDrawerA11y.ts`. Menu: `src/components/nav/MoreMenu.tsx`, `MoreMenuPhoneGroup.tsx`, `speeds.ts`, `studioActions.ts`. Adapted for touch: `StudioLayout.tsx`, `TopNav.tsx`, `LeftSidebar.tsx`, `RightTelemetry.tsx`, `ClockSpeedPill.tsx`, `LightingControls.tsx`, the care toolbar, view controls, relax dock, item inspector, away card and growth board in `src/components/stage/` and `src/components/growth/`, plus touch-size tweaks in `CatalogGrid.tsx` (also holds the `peekBuildSheetAtom` call), `LampColorControl.tsx`, `PumpFlowControl.tsx`, `GrowthPaceToggle.tsx`, `TourCaption.tsx` and `PerfHud.tsx`. |
-| State | `layoutModeAtom`, `viewportHeightAtom`, `sheetLevelAtom`, `sheetDragPxAtom` in `src/store/layout.ts`; the open sheet is derived from `drawerAtom` and `growthBoardOpenAtom` (`src/store/overlay.ts`). **No storage key.** All layout state is transient and nothing is saved or added to a garden snapshot. |
+| State | `layoutModeAtom`, `viewportHeightAtom`, `sheetLevelAtom`, `sheetDragPxAtom` in `src/store/layout.ts`; the open sheet is derived from `drawerAtom` and `growthBoardOpenAtom` (`src/store/overlay.ts`). **No storage key.** All layout state is transient and nothing is saved. |
 | Tests | `tests/unit/lib/sheetMath.test.ts`, `tests/unit/store/layout.test.ts`, `tests/unit/hooks/useLayoutMode.test.tsx`, `tests/unit/hooks/usePhoneReframe.test.tsx`, `tests/unit/components/phoneLayout.test.tsx`, `sheetGrab.test.tsx`, `moreMenuPhone.test.tsx`, `drawers.test.tsx`, `tests/e2e/phone.spec.ts` |
 | Watch out | The two media queries are copied from the prototype and landscape wins when both match. Sizes are fixed: tab bar 58 px, top bar 48 px, rail 60 px, sheet heights 0.27, 0.54 of the viewport and a full height. Touch targets are at least 44 px (40 px for view and light buttons). Rotating while a sheet is open must keep the same panel open and recompute its height. Escape with a sheet open closes only the sheet. Entering relax closes the sheet first. On desktop the tab bar is not rendered and adding an item never changes the sheet level. |
 
@@ -251,27 +250,18 @@ Saving a PNG of the tank: `src/lib/snapshot.ts` (`exportSnapshotPng`; file name
 | Tests | `tests/unit/hooks/useRelaxMode.test.tsx`, `tests/unit/engine/audio.test.ts`, `tests/e2e/relax.spec.ts` |
 | Watch out | Browsers start audio only after a user gesture. Call `startAudioFromGesture` inside the event handler, as `useKeyboardShortcuts` does. The engine never imports audio; `tick` takes an `onCue` callback instead. Respect `reducedMotion` in new animations. |
 
-## Account and saved gardens
-
-The account is optional. A player who never signs in still has the full game, saved in the browser.
-Signing in adds several named gardens, autosave and a growth journal.
-
-| | |
-|---|---|
-| What the player sees | An account chip in the top bar. Sign-up, sign-in, magic link, one-time code, password reset. An account panel with Gardens, Journal and Profile tabs. On a first visit, a sign-up prompt 2.5 s after the first click or key press. |
-| Code | Sign-in: `src/auth/` (`AuthService` in `types.ts`; the local implementation in `localAuthService/`, one file per flow). Garden storage: `src/auth/backend.ts` (`GardenBackend`, `createLocalBackend`). Account logic: `src/services/account/` (start at `index.ts`; `session.ts` sign-in and sign-out, `cloudSave.ts` autosave, `gardenList.ts` open, rename, delete, `journal.ts`, `welcome.ts` the deferred prompt). Lifecycle: `src/hooks/useAccountLifecycle.ts`. UI: `src/components/account/` (screens in `auth/`; panel tabs `GardensTab.tsx`, `JournalTab.tsx`, `ProfileTab.tsx`; chip `AccountChip.tsx`). |
-| State | Account atoms in `src/services/account/atoms.ts` (not saved; the auth service saves the session). Other code reads `phaseAtom` most: `'checking'`, `'signedout'`, `'onboarding'` or `'cloud'` (signed in). |
-| Tests | `tests/unit/auth/`, `tests/unit/services/account.test.ts`, `tests/unit/components/account/`, `tests/unit/components/auth/`, `tests/unit/hooks/useAccountLifecycle.test.tsx`, `tests/e2e/account.spec.ts` |
-| Watch out | Everything is local today. App code uses only the `AuthService` and `GardenBackend` interfaces, so a real server can replace them later ("Adding a backend" in ARCHITECTURE.md). Autosave waits `SAVE_DEBOUNCE_MS` (2.5 s) after a change and retries `unavailable` errors. Full browser storage raises `quota_exceeded`, which shows a toast; never swallow it. The demo account is `demo@botanica.app` / `terrarium1`. |
-
 ## Saving and loading
 
+There is one terrarium, saved in this browser. No account, no server.
+
 | | |
 |---|---|
-| What happens | The studio state is written to the browser on every change and loaded at start. A saved garden is a snapshot of the studio state plus the world. A save from the old prototype is imported once. |
-| Code | Binding: `src/store/appStore.ts` (importing it loads the save). Studio save: `src/store/studio/` (`state.ts` shape and defaults, `persisted.ts` saved fields and `STUDIO_VERSION`, `storage.ts` load and write, `atoms.ts`). Upgrades: `src/store/migrations.ts`. World snapshot: `src/engine/persistence.ts`. Garden snapshot: `src/services/gardenSnapshot.ts` (`getGardenSnapshot`, `applyGardenSnapshot`). Prototype import: `src/store/importPrototypeSave.ts`. |
-| Tests | `tests/unit/store/studio.test.ts`, `migrations.test.ts`, `importPrototypeSave.test.ts`, `tests/unit/engine/persistence.test.ts`, `tests/unit/services/gardenSnapshot.test.ts` |
-| Watch out | Follow "Adding a saved setting" in ARCHITECTURE.md step by step. The step people miss is the last: garden snapshots load through `applyGardenSnapshot`, which has its own sanitize list. |
+| What the player sees | The save dock, top left of the stage (under the lighting bar on a portrait phone): a switch with the knob right for **Auto** (the default) and left for **Manual**, and one line of status ("Saves every 2 min", "Saved 3 min ago", "Unsaved changes", "Not saved"). In manual mode a Save button sits beside the switch. Ctrl/Cmd+S saves in either mode. On a phone the dock drops the side labels and keeps the status for screen readers. Hidden in relax mode. |
+| What happens | At start the studio is loaded from `botanica_studio_v1` (migrated if old). Auto mode writes every 2 minutes, when the tab is hidden and when the page goes away; a first run with nothing stored saves at once. Manual mode writes only on Save or Ctrl/Cmd+S, and the browser asks before leaving while changes are unsaved. A refused write (storage full or blocked) shows a toast and "Not saved". A save from the old prototype is imported once. |
+| Code | Load: `src/store/appStore.ts` → `bindStudioStorage` in `src/store/studio/storage.ts` (load only). Write: `saveStudio` in `src/services/studioSave.ts` (stashes the live world via `stashWorld`, then `writeStudioSave`). Unsaved tracking: `trackUnsaved` in the same file. Timers and listeners: `src/hooks/useSaveLifecycle.ts`. Mode and status atoms: `src/store/save.ts`. Dock: `src/components/stage/SaveDock.tsx`. Studio save shape: `src/store/studio/` (`state.ts`, `persisted.ts` and `STUDIO_VERSION`, `atoms.ts`). Upgrades: `src/store/migrations.ts`. World snapshot: `src/engine/persistence.ts`. Prototype import: `src/store/importPrototypeSave.ts`. |
+| State | `saveModeAtom` (saved under `botanica_save_mode_v1`), `lastSavedAtAtom`, `unsavedAtom`, `saveFailedAtom`, `nextSaveAtAtom` (not saved). |
+| Tests | `tests/unit/store/studio.test.ts`, `save.test.ts`, `migrations.test.ts`, `importPrototypeSave.test.ts`, `tests/unit/services/studioSave.test.ts`, `tests/unit/hooks/useSaveLifecycle.test.tsx`, `tests/unit/components/saveDock.test.tsx`, `tests/unit/engine/persistence.test.ts`, `tests/e2e/studio.spec.ts` |
+| Watch out | Follow "Adding a saved setting" in ARCHITECTURE.md step by step. Engine writes commit with `commitWorld('engine')` and engine-driven fields sit in `ENGINE_KEYS` (`studioSave.ts`), so the simulation never marks the studio unsaved; a new engine-driven saved field must join that list. Never swallow a refused write. |
 
 ## Storage key registry
 
@@ -283,12 +273,12 @@ players' saves. Add any new key to this table in the same pull request.
 | `botanica_studio_v1` | The studio save: `{ state, version }`. Version is `STUDIO_VERSION` (now 5). | `src/store/studio/persisted.ts` |
 | `botanica_view_v1` | Drawing preferences: depth, smooth drawing, frame-rate readout. | `src/store/view.ts` |
 | `botanica_backdrop_photo_v1` | The player's own backdrop photo. | `src/lib/backdropPhoto.ts` |
-| `botanica_auth_users_v1` | Local accounts (salted password hashes, lockout state). | `src/auth/localAuthService/constants.ts` |
-| `botanica_auth_session_v1` | The signed-in session. | `src/auth/localAuthService/constants.ts` |
-| `botanica_store_<accountId>` | One account's profile, gardens and journal. | `src/auth/backend.ts` |
-| `botanica_signin_prompt_seen_v1` | Set once the first-visit sign-up prompt has shown. | `src/services/account/constants.ts` |
-| `botanica_journal_draft` | The unsent journal note. | `src/components/account/JournalTab.tsx` |
+| `botanica_save_mode_v1` | The save mode, `"auto"` or `"manual"` (a JSON string). | `src/store/save.ts` |
 | `botanica_paludarium_v6` | Read only: a save from the old prototype, imported once. | `src/store/importPrototypeSave.ts` |
+
+Retired keys, from the removed sign-in feature. Nothing reads or writes them, and the app leaves
+them in place: `botanica_auth_users_v1`, `botanica_auth_session_v1`, `botanica_store_<accountId>`,
+`botanica_signin_prompt_seen_v1`, `botanica_journal_draft`. Do not reuse these names.
 
 ## Rules that protect players' data
 
@@ -298,7 +288,7 @@ fail the build. It loses someone's garden. Reviewers check them by hand.
 1. **Old saves keep loading.** Never rename a storage key, a saved field or a catalog id. Add a
    migration instead ("Adding a saved setting" in ARCHITECTURE.md).
 2. **Saved data is untrusted.** A save may be old, hand-edited or cut short. Every saved field goes
-   through a `sanitize...` function on load, in both `sanitizeSaved` and `applyGardenSnapshot`.
+   through a `sanitize...` function on load, in `sanitizeSaved`.
 3. **The engine world changes only through the bridge.** Use `mutateWorld` or a service. Never keep
    your own copy of the world in a component.
 4. **The catch-up is deterministic.** Same seed and same gap, same result.
@@ -306,7 +296,7 @@ fail the build. It loses someone's garden. Reviewers check them by hand.
 6. **Time away is gentle.** Nothing is eaten while the player is away, and plants never die (see
    "What may and may not die").
 7. **Device settings stay out of the garden.** View preferences and the backdrop photo belong to the
-   device. They never go into `botanica_studio_v1` or a garden snapshot.
+   device. They never go into `botanica_studio_v1`.
 
 ## Debugging
 
@@ -317,9 +307,10 @@ fail the build. It loses someone's garden. Reviewers check them by hand.
   `previewGap`.
 - **Check the frame rate.** More menu, drawing group, turn on the frame-rate readout.
 - **Start fresh.** Clear the site's storage in the browser's dev tools. To start fresh but keep
-  your account, delete only `botanica_studio_v1`.
-- **Hide the sign-up prompt in e2e tests.** Call `dismissWelcomePrompt` from
-  `tests/e2e/helpers.ts` before `page.goto`.
+  your device settings, delete only `botanica_studio_v1`.
+- **Save now.** Ctrl/Cmd+S, or `saveStudio('manual')` from `@/services/studioSave`. In e2e tests,
+  a reload saves in auto mode (the page-hide save); to check `localStorage` before a reload, save
+  first.
 - **Find the prototype's behavior.** Many comments say "prototype 2907-3020" or "prototype v8".
   Those point at line numbers in the saved prototypes in `docs/reference/` (`prototype-v11.html` is
   the newest). Each plan in `docs/superpowers/plans/` names the prototype file its line numbers use.

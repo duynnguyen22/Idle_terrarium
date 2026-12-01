@@ -69,12 +69,11 @@ describe('telemetry atom', () => {
 
   it('never touches storage, even in a store bound to the studio save', () => {
     const bound = createStore()
-    const unbind = bindStudioStorage(bound, localStorage)
+    bindStudioStorage(bound, localStorage)
     const setItem = vi.spyOn(Storage.prototype, 'setItem')
     bound.set(telemetryAtom, { humidity: 61.234, temperature: 27.1 })
     expect(bound.get(telemetryAtom).humidity).toBe(61.234)
     expect(setItem).not.toHaveBeenCalled()
     setItem.mockRestore()
-    unbind()
   })
 })

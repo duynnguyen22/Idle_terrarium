@@ -1,21 +1,20 @@
 import { useEffect, type RefObject } from 'react'
 import { ALL_CATALOG_DEFS, type CatalogId } from '@/data/catalog'
-import { commitWorld, unregisterWorld } from '@/engine/engineBridge'
-import { flushEnvSeed, flushTelemetry } from '@/engine/simulation/telemetry'
+import { unregisterWorld } from '@/engine/engineBridge'
 import { warmSpriteCache } from '@/engine/sprites/spriteCache'
 import type { EngineWorld } from '@/engine/world'
-import { startCatchUp } from '@/hooks/engineCatchUp'
+import { catchUpWorld } from '@/hooks/engineCatchUp'
 import { createFrameLoop } from '@/hooks/engineFrameLoop'
 import { createEngineWorld, followWorldSnapshots } from '@/hooks/engineWorldSetup'
+import { stashWorld } from '@/services/studioSave'
 import { appStore, type AppStore } from '@/store/appStore'
-import { lastSimulatedAtAtom } from '@/store/studio'
 
 declare global {
   interface Window {
     /** Dev/e2e debug handle; only present when `import.meta.env.DEV` (Playwright runs the dev server). */
     __botanica?: {
       world: () => EngineWorld
-      /** The app's jotai store (studio, telemetry, overlay and account atoms). */
+      /** The app's jotai store (studio, telemetry, overlay and save atoms). */
       store: AppStore
     }
   }
@@ -36,7 +35,7 @@ export function useTerrariumEngine(canvasRef: RefObject<HTMLCanvasElement | null
     if (!ctx) return
 
     const world = createEngineWorld()
-    const { catchUpWhenSettled, unsubscribeAccount, offRestored } = startCatchUp(world)
+    catchUpWorld(world)
     if (import.meta.env.DEV)
       window.__botanica = {
         world: () => world,
@@ -47,19 +46,13 @@ export function useTerrariumEngine(canvasRef: RefObject<HTMLCanvasElement | null
     const unsubscribe = followWorldSnapshots(world)
 
     const { start, stop } = createFrameLoop(canvas, ctx, world)
-    const saveNow = () => {
-      // Push the latest day count and cycle progress now, not up to 250 ms late.
-      flushTelemetry(world, appStore)
-      flushEnvSeed(world, appStore)
-      commitWorld()
-      appStore.set(lastSimulatedAtAtom, Date.now())
-    }
     const onVisibility = () => {
       if (document.hidden) {
         stop()
-        saveNow()
+        // Hand the world to the store; writing it to the browser is the save controller's job.
+        stashWorld(world)
       } else {
-        catchUpWhenSettled()
+        catchUpWorld(world)
         start()
       }
     }
@@ -70,10 +63,8 @@ export function useTerrariumEngine(canvasRef: RefObject<HTMLCanvasElement | null
     return () => {
       document.removeEventListener('visibilitychange', onVisibility)
       stop()
-      saveNow()
+      stashWorld(world)
       unsubscribe()
-      unsubscribeAccount()
-      offRestored()
       unregisterWorld()
       if (import.meta.env.DEV) delete window.__botanica
     }

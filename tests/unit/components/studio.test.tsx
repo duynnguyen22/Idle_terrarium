@@ -11,8 +11,6 @@ import { TerrariumCanvas } from '@/components/stage/TerrariumCanvas'
 import { computeVesselRect } from '@/engine/render/renderFrame'
 import { registerWorld, unregisterWorld } from '@/engine/engineBridge'
 import { createWorld, type EngineWorld } from '@/engine/world'
-import { createLocalBackend } from '@/auth/backend'
-import { MemoryStorage } from './auth/authHarness'
 import type { PlacedItem } from '@/data/types'
 import { appStore } from '@/store/appStore'
 import {
@@ -35,7 +33,6 @@ import {
   telemetryAtom,
   type Telemetry,
 } from '@/store/telemetry'
-import { journalAtom, patchAccountAtom, resetAccountAtom } from '@/services/account'
 
 const item = (uid: string, category: PlacedItem['category']): PlacedItem => ({
   uid,
@@ -63,7 +60,6 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-  appStore.set(resetAccountAtom)
   unregisterWorld()
   vi.useRealTimers()
 })
@@ -131,43 +127,7 @@ describe('TopNav speed controls', () => {
     expect(appStore.get(toastAtom).message).toBe('Day 2: plants grew. The pool has cycled.')
   })
 
-  it('+Day writes an automatic journal entry when signed in, and nothing when signed out', async () => {
-    const backend = createLocalBackend('u_demo', new MemoryStorage())
-    const addJournal = vi.spyOn(backend, 'addJournal')
-    // The fresh report after the advance has a warn (dry substrate) and an info (low nutrients).
-    world.env.soilMoisture = 30
-    world.env.nutrients = 30
-    render(<TopNav />)
-    const plusDay = screen.getByRole('button', { name: '+1 day' })
-
-    // Signed out: the backend is never touched.
-    appStore.set(patchAccountAtom, { phase: 'signedout', activeId: 'g_a', backend })
-    await user().click(plusDay)
-    await act(async () => {})
-    expect(appStore.get(dayCountAtom)).toBe(2)
-    expect(addJournal).not.toHaveBeenCalled()
-
-    // Signed in with an open terrarium: one automatic entry for the new day, no extra toast.
-    appStore.set(patchAccountAtom, { phase: 'cloud', activeId: 'g_a', backend })
-    await user().click(plusDay)
-    await vi.waitFor(() => expect(appStore.get(journalAtom)).toHaveLength(1))
-    const saved = await backend.listJournal('g_a')
-    expect(saved).toHaveLength(1)
-    expect(saved[0]).toMatchObject({ day: 3, auto: true })
-    expect(saved[0].note).toMatch(/^(One day later: |A quiet stretch\.)/)
-    expect(saved[0].key).toMatch(/^day:\d+:\d+$/)
-    expect(saved[0].issues).toEqual(['The substrate is drying out and the moss looks pale.'])
-    expect(appStore.get(toastAtom).message).toMatch(/^Day 3: plants grew/)
-
-    // Signed in but no terrarium open yet: nothing either.
-    appStore.set(patchAccountAtom, { activeId: null })
-    await user().click(plusDay)
-    await act(async () => {})
-    expect(addJournal).toHaveBeenCalledTimes(1)
-  })
-
-  it('+Day refreshes the care report so the automatic entry records the new day', async () => {
-    const backend = createLocalBackend('u_demo', new MemoryStorage())
+  it('+Day refreshes the care report for the new day', async () => {
     // The telemetry store still holds the previous day's flush.
     appStore.set(resetTelemetryAtom, {
       ...createDefaultTelemetry(),
@@ -180,13 +140,8 @@ describe('TopNav speed controls', () => {
     world.items = Array.from({ length: 5 }, (_, i) => item(`f${i}`, 'flora'))
     // Inside the throttle window: a throttled push would skip the flush.
     world.lastTelemetryPush = performance.now()
-    appStore.set(patchAccountAtom, { phase: 'cloud', activeId: 'g_a', backend })
     render(<TopNav />)
     await user().click(screen.getByRole('button', { name: '+1 day' }))
-    await vi.waitFor(() => expect(appStore.get(journalAtom)).toHaveLength(1))
-    const [saved] = await backend.listJournal('g_a')
-    expect(saved.metrics.nutrients).toBe(48)
-    expect(saved.issues).toEqual(['The substrate is drying out and the moss looks pale.'])
     expect(appStore.get(telemetryAtom).nutrients).toBeCloseTo(48, 6)
   })
 })

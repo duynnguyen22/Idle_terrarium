@@ -10,7 +10,7 @@ Build a terrarium from moss, stones, water and little creatures, then watch it l
 - 🌗 **It's alive.** Plants grow, humidity rises and falls, and day turns to night in step with your own clock.
 - 💤 **It never punishes you.** A garden you forget just rests. When you come back, it shows you everything that grew while you were gone.
 - 🎧 **Relax mode.** Press `R` to hide the interface and drift off to soft ambient sound.
-- 📸 **Keep and share it.** Save several gardens, keep a growth journal, and export a snapshot.
+- 💾 **Saved as you go.** Your terrarium saves itself every two minutes, or flip the switch to save by hand. Export a snapshot to share it.
 
 ## 🚀 Try it
 
@@ -19,7 +19,7 @@ pnpm install
 pnpm dev
 ```
 
-Want to save gardens? Sign in with the demo account **demo@botanica.app** / **terrarium1**. Everything stays in your browser.
+No sign-up needed. Your terrarium is saved in your browser.
 
 ## 🛠 Built with
 

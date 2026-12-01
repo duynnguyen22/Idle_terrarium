@@ -11,7 +11,7 @@ pnpm install
 pnpm dev
 ```
 
-Open the address that `pnpm dev` prints. To try saving gardens, sign in with the demo account `demo@botanica.app` / `terrarium1`. Everything stays in your browser.
+Open the address that `pnpm dev` prints. The terrarium is saved in your browser's `localStorage`; there is no account or server.
 
 ## Before you open a pull request
 

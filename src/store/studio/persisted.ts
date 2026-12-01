@@ -1,7 +1,7 @@
 import type { StudioState } from './state'
 
 export const STUDIO_STORAGE_KEY = 'botanica_studio_v1'
-/** Persisted-state version; `migrate` upgrades anything older (saves and garden snapshots alike). */
+/** Persisted-state version; `migrate` upgrades anything older. */
 export const STUDIO_VERSION = 5
 
 /** Fields written to localStorage. Transient UI is excluded; live telemetry lives in its own atom. */
@@ -42,6 +42,3 @@ export function partialize(s: StudioState) {
 }
 
 export type PersistedStudio = ReturnType<typeof partialize>
-
-/** One saved terrarium: the persisted studio slice, stamped with the version it was written at. */
-export type GardenSnapshot = PersistedStudio & { version?: number }

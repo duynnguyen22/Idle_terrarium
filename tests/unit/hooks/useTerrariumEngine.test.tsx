@@ -1,24 +1,16 @@
-import { act, render } from '@testing-library/react'
-import { createStore } from 'jotai'
+import { render } from '@testing-library/react'
 import { useRef } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { PublicUser, Session } from '@/auth'
-import { createLocalBackend } from '@/auth/backend'
-import type { PlacedItem } from '@/data/types'
 import { mutateWorld, getWorld, unregisterWorld } from '@/engine/engineBridge'
 import { hasPool } from '@/engine/geometry'
 import { configureSpriteCache } from '@/engine/sprites/spriteCache'
 import * as catchup from '@/engine/simulation/catchup'
-import { createWorld } from '@/engine/world'
 import { useTerrariumEngine } from '@/hooks/useTerrariumEngine'
 import { registerTerrariumCanvas, setCanvasCssSize } from '@/lib/terrariumCanvas'
-import { applyGardenSnapshot, getGardenSnapshot } from '@/services/gardenSnapshot'
-import { account, journalAtom, patchAccountAtom, resetAccountAtom } from '@/services/account'
 import { appStore } from '@/store/appStore'
-import { awayIndexAtom, openAwayAtom, resetOverlayAtom } from '@/store/overlay'
+import { awayIndexAtom, resetOverlayAtom } from '@/store/overlay'
 import {
   awayLogAtom,
-  bindStudioStorage,
   createDefaultState,
   dayCountAtom,
   envSeedAtom,
@@ -36,56 +28,6 @@ vi.mock('@/engine/simulation/catchup', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/engine/simulation/catchup')>()
   return { ...actual, runCatchUpIfDue: vi.fn(actual.runCatchUpIfDue) }
 })
-
-class MemoryStorage implements Storage {
-  private map = new Map<string, string>()
-  get length() {
-    return this.map.size
-  }
-  clear() {
-    this.map.clear()
-  }
-  getItem(key: string) {
-    return this.map.get(key) ?? null
-  }
-  key(index: number) {
-    return [...this.map.keys()][index] ?? null
-  }
-  removeItem(key: string) {
-    this.map.delete(key)
-  }
-  setItem(key: string, value: string) {
-    this.map.set(key, String(value))
-  }
-}
-
-const fern = (uid: string): PlacedItem => ({
-  uid,
-  id: 'fern',
-  category: 'flora',
-  x: 0.5,
-  y: 0.7,
-  scale: 1,
-  rotation: 0,
-  flipX: false,
-  zIndex: 1,
-  stage: 'mature',
-  growthProgress: 1,
-  vitality: 100,
-  parentUid: null,
-  offsetX: 0,
-  offsetY: 0,
-})
-
-/** A saved garden whose clock stopped `hoursAgo` hours ago, holding one fern. */
-function staleGarden(hoursAgo: number, uid: string) {
-  const s = createStore()
-  bindStudioStorage(s, new MemoryStorage())
-  s.set(patchStudioAtom, { lastSimulatedAt: Date.now() - hoursAgo * 3_600_000, awayLog: [] })
-  const w = createWorld()
-  w.items = [fern(uid)]
-  return getGardenSnapshot(s.get(studioStateAtom), w)
-}
 
 function Harness() {
   const ref = useRef<HTMLCanvasElement>(null)
@@ -115,7 +57,6 @@ describe('useTerrariumEngine', () => {
   beforeEach(() => {
     appStore.set(resetOverlayAtom)
     appStore.set(patchStudioAtom, { awayLog: [] })
-    appStore.set(patchAccountAtom, { phase: 'signedout' })
     callbacks = new Map()
     nextId = 1
     cancel.mockClear()
@@ -145,7 +86,6 @@ describe('useTerrariumEngine', () => {
     configureSpriteCache()
     // Unregistering the canvas also forgets its CSS size.
     registerTerrariumCanvas(null)
-    appStore.set(resetAccountAtom)
   })
 
   it('starts exactly one loop, keeps it single across frames, and stops on unmount', () => {
@@ -402,99 +342,6 @@ describe('useTerrariumEngine', () => {
     unmount()
   })
 
-  it('defers the mount catch-up while the account is checking and runs it once the phase settles', () => {
-    appStore.set(patchAccountAtom, { phase: 'checking' })
-    appStore.set(patchStudioAtom, {
-      lastSimulatedAt: Date.now() - 2 * 3_600_000,
-      catchupEnabled: true,
-    })
-    const { unmount } = render(<Harness />)
-    expect(appStore.get(awayLogAtom)).toHaveLength(0)
-    expect(appStore.get(awayIndexAtom)).toBeNull()
-    act(() => appStore.set(patchAccountAtom, { phase: 'signedout' }))
-    expect(appStore.get(awayLogAtom)).toHaveLength(1)
-    expect(appStore.get(awayIndexAtom)).toBe(0)
-    act(() => appStore.set(patchAccountAtom, { phase: 'checking' }))
-    act(() => appStore.set(patchAccountAtom, { phase: 'signedout' }))
-    expect(appStore.get(awayLogAtom)).toHaveLength(1)
-    unmount()
-  })
-
-  it('signing in during the check catches up the cloud garden once, journals it, and points the card at it', async () => {
-    const user: PublicUser = {
-      id: 'u_engine',
-      name: 'Engine Test',
-      email: 'engine@botanica.app',
-      verified: true,
-      provider: 'password',
-      createdAt: 1,
-    }
-    const session: Session = {
-      userId: user.id,
-      email: user.email,
-      version: 1,
-      remember: true,
-      createdAt: Date.now(),
-      expiresAt: Date.now() + 86_400_000,
-      device: 'Test on jsdom',
-    }
-    // The account singleton's backend factory defaults to the local backend over localStorage.
-    const backend = createLocalBackend(user.id)
-    const snapshot = staleGarden(3, 'cloud-fern')
-    await backend.saveGarden('g_cloud', {
-      name: 'Cloud',
-      createdAt: 1,
-      updatedAt: 1,
-      summary: { vessel: 'globe', day: 1, plants: 1, animals: 0 },
-      snapshot,
-    })
-    await backend.setProfile({ activeGardenId: 'g_cloud' })
-    appStore.set(patchAccountAtom, { phase: 'checking' })
-    // The local save is stale too: its gap must not be reported once the cloud garden replaces it.
-    appStore.set(patchStudioAtom, {
-      lastSimulatedAt: Date.now() - 5 * 3_600_000,
-      catchupEnabled: true,
-    })
-    const { unmount } = render(<Harness />)
-    expect(appStore.get(awayLogAtom)).toHaveLength(0)
-
-    try {
-      await act(async () => {
-        await account.beginSession(user, session, { isNew: false })
-      })
-      const log = appStore.get(awayLogAtom)
-      expect(log).toHaveLength(1)
-      expect(log[0]?.from).toBe(snapshot.lastSimulatedAt)
-      expect(getWorld().items.map((i) => i.uid)).toContain('cloud-fern')
-      expect(appStore.get(awayIndexAtom)).toBe(0)
-      await vi.waitFor(() => expect(appStore.get(journalAtom)).toHaveLength(1))
-      expect(appStore.get(journalAtom)[0]).toMatchObject({
-        auto: true,
-        key: `away:${log[0]?.from}:${log[0]?.to}`,
-      })
-    } finally {
-      await backend.deleteAll()
-    }
-    unmount()
-  })
-
-  it('opening another garden catches it up right away and closes the previous card', () => {
-    appStore.set(patchStudioAtom, { lastSimulatedAt: Date.now(), catchupEnabled: true })
-    const { unmount } = render(<Harness />)
-    appStore.set(openAwayAtom, 0)
-    const snapshot = staleGarden(4, 'other-fern')
-    act(() => applyGardenSnapshot(snapshot, appStore))
-    const log = appStore.get(awayLogAtom)
-    expect(log).toHaveLength(1)
-    expect(log[0]?.from).toBe(snapshot.lastSimulatedAt)
-    expect(appStore.get(awayIndexAtom)).toBe(0)
-
-    // A fresh garden (no gap) leaves no stale card open on the new garden's log.
-    act(() => applyGardenSnapshot(staleGarden(0, 'fresh-fern'), appStore))
-    expect(appStore.get(awayLogAtom)).toHaveLength(0)
-    expect(appStore.get(awayIndexAtom)).toBeNull()
-    unmount()
-  })
   it('holds the camera and drawing until the CSS size is recorded, so a desktop does not start zoomed', () => {
     registerTerrariumCanvas(null)
     const { container, unmount } = render(<UnsizedHarness />)

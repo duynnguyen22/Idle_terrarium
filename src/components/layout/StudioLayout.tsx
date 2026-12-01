@@ -1,24 +1,24 @@
 import { useAtom, useAtomValue } from 'jotai'
 import { cn } from 'cn'
 import { useEffect, type ReactNode } from 'react'
-import { AccountDialog } from '@/components/account/AccountDialog'
 import { GrowthBoard } from '@/components/growth/GrowthBoard'
 import { LightingControls } from '@/components/nav/LightingControls'
 import { AwayCard } from '@/components/stage/AwayCard'
 import { CareToolbar } from '@/components/stage/CareToolbar'
 import { ItemInspector } from '@/components/stage/ItemInspector'
 import { PerfHud } from '@/components/stage/PerfHud'
+import { SaveDock } from '@/components/stage/SaveDock'
 import { ViewControls } from '@/components/stage/ViewControls'
 import { TourCaption } from '@/components/stage/TourCaption'
 import { RelaxDock } from '@/components/stage/RelaxDock'
 import { Toaster } from '@/components/ui/sonner'
-import { useAccountLifecycle } from '@/hooks/useAccountLifecycle'
 import { useAudio } from '@/hooks/useAudio'
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts'
 import { useLayoutMode } from '@/hooks/useLayoutMode'
 import { usePhoneReframe } from '@/hooks/usePhoneReframe'
 import { useReducedMotion } from '@/hooks/useReducedMotion'
 import { useRelaxMode } from '@/hooks/useRelaxMode'
+import { useSaveLifecycle } from '@/hooks/useSaveLifecycle'
 import { useTour } from '@/hooks/useTour'
 import { isHandheldAtom, layoutModeAtom } from '@/store/layout'
 import { drawerAtom, type DrawerSide } from '@/store/overlay'
@@ -42,7 +42,7 @@ export function StudioLayout({ children }: { children: ReactNode }) {
   useRelaxMode()
   useTour()
   useAudio()
-  useAccountLifecycle()
+  useSaveLifecycle()
   useReducedMotion()
   useLayoutMode()
   usePhoneReframe()
@@ -86,12 +86,12 @@ export function StudioLayout({ children }: { children: ReactNode }) {
           <LightingControls />
           <CareToolbar />
           <ViewControls />
+          <SaveDock />
           <ItemInspector />
           <RelaxDock />
           <AwayCard />
           {!handheld && <GrowthBoard />}
           <TourCaption />
-          <AccountDialog />
           <PerfHud />
         </main>
         <RightTelemetry drawerOpen={drawer === 'right'} />

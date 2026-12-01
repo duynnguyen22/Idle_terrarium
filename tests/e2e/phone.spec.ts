@@ -1,5 +1,4 @@
 import { expect, test, type Locator } from '@playwright/test'
-import { dismissWelcomePrompt } from './helpers'
 
 const GRAB = 'Resize this panel. Tap to change its height, drag down to close'
 const TAB_BAR_PX = 58
@@ -9,8 +8,6 @@ async function bottomOf(el: Locator) {
   const box = await el.boundingBox()
   return box ? box.y + box.height : -1
 }
-
-test.beforeEach(({ page }) => dismissWelcomePrompt(page))
 
 test.describe('portrait phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true })

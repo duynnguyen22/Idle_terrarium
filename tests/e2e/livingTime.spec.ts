@@ -1,7 +1,4 @@
 import { expect, test } from '@playwright/test'
-import { dismissWelcomePrompt } from './helpers'
-
-test.beforeEach(({ page }) => dismissWelcomePrompt(page))
 
 test('Growth button opens the growth board and Escape closes it', async ({ page }) => {
   await page.goto('/')

@@ -3,12 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { StudioLayout } from '@/components/layout/StudioLayout'
 import { appStore } from '@/store/appStore'
 import { createDefaultState, patchStudioAtom, selectedIdAtom } from '@/store/studio'
-import { WELCOME_KEY } from '@/services/account'
 
 beforeEach(() => {
   appStore.set(patchStudioAtom, createDefaultState())
-  // Skip the first-visit sign-up prompt: Radix's modal dialog hides the page behind it.
-  localStorage.setItem(WELCOME_KEY, '1')
   vi.stubGlobal('matchMedia', (query: string) => ({
     matches: false,
     media: query,
