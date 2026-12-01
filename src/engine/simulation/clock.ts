@@ -10,7 +10,7 @@ export function lightingForHour(hour: number): LightingId {
   return 'night'
 }
 
-export function hourOfDay(now: Date): number {
+function hourOfDay(now: Date): number {
   return now.getHours() + now.getMinutes() / 60
 }
 

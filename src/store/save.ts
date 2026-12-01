@@ -5,7 +5,7 @@ import { atom, type Store } from 'jotai'
  * `manual` writes only when the player presses Save. The mode is a device preference, so it lives
  * under its own key and never enters the studio save.
  */
-export type SaveMode = 'auto' | 'manual'
+type SaveMode = 'auto' | 'manual'
 
 export const SAVE_MODE_KEY = 'botanica_save_mode_v1'
 

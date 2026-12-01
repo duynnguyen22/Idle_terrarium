@@ -102,7 +102,7 @@ export function slowStep(
  * Runs `dtDay` tank days of living time: plant ecology, life cycles, breeding and the slow per-day rules, in that
  * order. `dayTick` feeds it one frame; the temporary "+1 day" button feeds it a whole day at once.
  */
-export function stepDays(
+function stepDays(
   world: EngineWorld,
   state: DayState,
   dtDay: number,

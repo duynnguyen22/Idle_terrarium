@@ -13,7 +13,7 @@ import {
 import { showToast } from '@/store/toast'
 
 /** Why a save ran: the auto-save timer, the player's Save button, or the page going away. */
-export type SaveReason = 'auto' | 'manual' | 'leave'
+type SaveReason = 'auto' | 'manual' | 'leave'
 
 /**
  * Saved fields the engine writes on its own (clock, telemetry, catch-up) or that only record where

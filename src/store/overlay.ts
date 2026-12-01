@@ -2,12 +2,12 @@ import { atom } from 'jotai'
 
 export type DrawerSide = 'left' | 'right'
 
-export interface TourStep {
+interface TourStep {
   uid: string
   text: string
 }
 
-export interface TourState {
+interface TourState {
   steps: TourStep[]
   i: number
 }

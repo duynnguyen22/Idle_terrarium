@@ -5,8 +5,8 @@
  * localStorage, separate from the saved terrarium.
  */
 
-export const BACKDROP_IMG_KEY = 'botanica_backdrop_photo_v1'
-export const NOT_AN_IMAGE = 'Choose an image file (JPG, PNG or WebP)'
+const BACKDROP_IMG_KEY = 'botanica_backdrop_photo_v1'
+const NOT_AN_IMAGE = 'Choose an image file (JPG, PNG or WebP)'
 const UNREADABLE = 'Could not read that image'
 const MAX_SIDE = 1600
 const JPEG_QUALITY = 0.86

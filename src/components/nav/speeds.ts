@@ -4,7 +4,7 @@ import { showToast } from '@/store/toast'
 
 export type SpeedId = 'rt' | 'pause' | '1x' | '5x'
 
-export const SPEEDS: Record<SpeedId, { rt: boolean; v: number; toast: string }> = {
+const SPEEDS: Record<SpeedId, { rt: boolean; v: number; toast: string }> = {
   rt: { rt: true, v: 1, toast: 'Running at real-world speed' },
   pause: { rt: false, v: 0, toast: 'Simulation paused' },
   '1x': { rt: false, v: 1, toast: 'Standard 1× speed' },

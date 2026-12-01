@@ -1,7 +1,7 @@
 import { normToPx, vesselMetrics, type RenderFn } from './metrics'
 
 /** Below this condensation level the glass shows no droplets (only, above 0.05, a faint fog). */
-export const DROPLET_THRESHOLD = 0.18
+const DROPLET_THRESHOLD = 0.18
 const FOG_THRESHOLD = 0.05
 const DROP_COUNT = 110
 

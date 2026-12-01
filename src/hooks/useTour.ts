@@ -6,7 +6,7 @@ import { focusOn, releaseFocus } from '@/engine/view'
 import { nextTourAtom, tourAtom } from '@/store/overlay'
 
 /** How long the "nothing to look at" caption stays when a visit has no live items. */
-export const TOUR_QUIET_MS = 3200
+const TOUR_QUIET_MS = 3200
 
 /** Evening copy ("Tonight") from 17:00 until 05:00, local time. */
 export function isEvening(d: Date = new Date()): boolean {

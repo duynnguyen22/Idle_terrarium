@@ -13,8 +13,8 @@ import {
 import type { EnvSeed, StudioState } from './studio'
 import { DEFAULT_TELEMETRY } from './telemetry'
 
-export const PROTOTYPE_STORAGE_KEY_V6 = 'botanica_paludarium_v6'
-export const PROTOTYPE_STORAGE_KEY = 'existence_botanica_paludarium_v5'
+const PROTOTYPE_STORAGE_KEY_V6 = 'botanica_paludarium_v6'
+const PROTOTYPE_STORAGE_KEY = 'existence_botanica_paludarium_v5'
 
 const PUMP_FLOWS: readonly PumpFlow[] = ['off', 'gentle', 'strong']
 

@@ -17,16 +17,16 @@ import { createItemId } from '@/lib/ids'
 import type { EngineWorld } from './world'
 
 /** Prototype inspector steps (docs/reference/prototype.html 3061-3108). */
-export const SCALE_STEP = 0.1
-export const SCALE_MIN = 0.45
-export const SCALE_MAX = 2.2
-export const ROTATION_STEP = 15
-export const GROW_FACTOR = 1.12
-export const GROW_MAX_SCALE = 1.65
-export const DUPLICATE_OFFSET_X = 0.05
-export const SPROUT_SCALE = 0.62
+const SCALE_STEP = 0.1
+const SCALE_MIN = 0.45
+const SCALE_MAX = 2.2
+const ROTATION_STEP = 15
+const GROW_FACTOR = 1.12
+const GROW_MAX_SCALE = 1.65
+const DUPLICATE_OFFSET_X = 0.05
+const SPROUT_SCALE = 0.62
 
-export interface AddItemOptions {
+interface AddItemOptions {
   /** Terrain used to find the soil surface, divider and water level. */
   terrain: TerrainInput
   x?: number

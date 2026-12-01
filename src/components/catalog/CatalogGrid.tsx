@@ -10,7 +10,7 @@ import { showToast } from '@/store/toast'
 import { CatalogCard } from './CatalogCard'
 import { GroupedCatalogGrid } from './GroupedCatalogGrid'
 
-export type CatalogCategory = keyof typeof CATALOG
+type CatalogCategory = keyof typeof CATALOG
 
 /**
  * Click a card to place the item at the prototype's default position and select it. A fresh care report

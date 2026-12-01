@@ -21,7 +21,7 @@ import { siphonStep, spawnPourStream, stepPourParticles } from './pouring'
 import { eventText, NOTABLE } from './report'
 import { pushTelemetry } from './telemetry'
 
-export interface TickDeps {
+interface TickDeps {
   /** The jotai store holding the studio atoms; defaults to the app store. */
   store?: Store
   rng?: Rng

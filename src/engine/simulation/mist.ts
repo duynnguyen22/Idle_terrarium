@@ -7,7 +7,7 @@ import { effectiveSubstrates } from './telemetry'
 /** Particle cap (artifact drawMistSpray keeps the newest 600). */
 export const MAX_SPRAY_PARTICLES = 600
 /** Bead cap: droplets that landed on a leaf or the soil and slowly evaporate. */
-export const MAX_MIST_BEADS = 260
+const MAX_MIST_BEADS = 260
 const DROPLETS_PER_FRAME = 7
 
 export interface SprayParticle {

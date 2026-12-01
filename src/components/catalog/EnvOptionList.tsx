@@ -1,6 +1,6 @@
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 
-export interface EnvOption<T extends string> {
+interface EnvOption<T extends string> {
   id: T
   name: string
   sub: string

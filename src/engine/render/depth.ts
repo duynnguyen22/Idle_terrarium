@@ -7,7 +7,7 @@ import type { Point } from '../world'
 import { vesselMetrics } from './metrics'
 
 /** Depth plane: 0 = at the glass (soil face, loose plants, animals), 1 = rock and hardscape, 2 = the back wall. */
-export type Plane = 0 | 1 | 2
+type Plane = 0 | 1 | 2
 
 /**
  * Which plane an item is drawn on (prototype planeOf 7748). A mounted item sits on its parent's plane, so a

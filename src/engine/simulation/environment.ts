@@ -7,7 +7,7 @@ import type { EngineWorld, EnvState } from '../world'
 import { isLampOn } from './clock'
 import { frameScale, simSpeedMult } from './constants'
 
-export type EnvInputs = Pick<
+type EnvInputs = Pick<
   StudioState,
   | 'hasLid'
   | 'hasGrowLamp'
@@ -24,7 +24,7 @@ export type EnvInputs = Pick<
   tds: number
 }
 
-export interface EnvTargets {
+interface EnvTargets {
   humidity: number
   temperature: number
   soilMoisture: number

@@ -3,7 +3,7 @@ import type { Rng } from '@/lib/rng'
 import type { EngineWorld } from '../world'
 
 /** Tufts at which new moss widens an existing tuft instead of adding one. */
-export const MOSS_TUFT_CAP = 18
+const MOSS_TUFT_CAP = 18
 /** Total tuft width that counts as full cover. */
 const FULL_COVER = 18
 

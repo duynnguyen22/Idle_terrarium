@@ -31,7 +31,7 @@ import { buildReport, NOTABLE, upcomingHints } from './report'
 /** Shortest absence (ms) that triggers an offline catch-up. */
 export const CATCHUP_MIN_GAP_MS = 600_000
 /** Longest absence a catch-up simulates, in tank days; longer gaps are capped. */
-export const CATCHUP_MAX_DAYS = 30
+const CATCHUP_MAX_DAYS = 30
 
 /** Tank hours below which a catch-up never nudges a plant. */
 const NUDGE_MIN_TANK_HOURS = 8
@@ -46,7 +46,7 @@ const AWAY_NUTRIENT_FLOOR = 30
 
 export type CatchUpState = DayState & Pick<StudioState, 'worldSeed'>
 
-export interface CatchUpOpts {
+interface CatchUpOpts {
   reason: string
   away: boolean
   preview: boolean
