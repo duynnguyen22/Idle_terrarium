@@ -381,8 +381,8 @@
     "backdrop": "none",
     "backdropHaze": 35,
     "pace": "garden",
-    "lastSimulatedAt": 1796112211293,
-    "catchupEnabled": true,
+    "lastSimulatedAt": null,
+    "catchupEnabled": false,
     "worldSeed": "2dm1tggf",
     "awayLog": []
   },
