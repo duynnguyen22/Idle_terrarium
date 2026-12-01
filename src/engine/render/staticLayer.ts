@@ -10,10 +10,13 @@ import { vesselMetrics } from './metrics'
 import { drawSubstrates } from './substrates'
 import { drawLampCone } from './vessel'
 
-/** The painted back of the tank (backdrop, lamp cone, soil) and the inputs it was painted from. */
+/** The cached lamp cone and soil, the key they were painted from, and the last frame's key. */
 export interface StaticLayerCache {
   key: string
   canvas: HTMLCanvasElement
+  /** The key of the frame before; two changes in a row mean the camera is still moving. */
+  seen: string
+  changed: boolean
 }
 
 /** Length plus the first and last entries: lists that only grow, shrink or get replaced. */
@@ -23,8 +26,8 @@ function ends(list: readonly WorldEntity[]): string {
 }
 
 /**
- * Everything the static layer is painted from. Equal keys paint equal pixels, so the layer is only
- * repainted when one of these changes.
+ * Everything the cached lamp cone and soil are painted from (plus the brief's fields for the live
+ * backdrop, condensation and mineral spots). The cache is only repainted when one of these changes.
  */
 export function staticLayerKey(
   world: EngineWorld,
@@ -60,9 +63,7 @@ export function staticLayerKey(
     Math.round(world.mineralSpots * 20),
     // A revision, not the data URL: two photos can share a src length and a src can be very long
     custom ? `photo#${getCustomBackdropRevision()}` : '',
-    // Also read by the painters below
-    state.backdropHaze,
-    view.depthOn ? `${view.par.x},${view.par.y}` : '',
+    // Also read by the cached painters. The parallax and the backdrop haze are not: the backdrop is live.
     world.terrainContour.join(','),
     ends(world.substrateGrains),
     ends(world.surfaceGrains),
@@ -73,10 +74,11 @@ export function staticLayerKey(
 }
 
 /**
- * Back glass landscape, the lamp's light cone over it, then the soil. With depth on the back glass is
- * the furthest plane: it shifts most, and is drawn a touch larger so no edge shows.
+ * Back glass landscape, drawn live: with depth on it follows the parallax every frame. It is the
+ * furthest plane: it shifts most, and is drawn a touch larger so no edge shows. backdrop.ts caches the
+ * picture itself, so this is one drawImage plus the haze.
  */
-function paintStaticScene(
+function drawBackdrop(
   ctx: CanvasRenderingContext2D,
   world: EngineWorld,
   state: StudioState,
@@ -92,6 +94,15 @@ function paintStaticScene(
     drawMiniatureBackdrop(ctx, state, R, getCustomBackdrop())
     ctx.restore()
   } else drawMiniatureBackdrop(ctx, state, R, getCustomBackdrop())
+}
+
+/** The lamp's light cone, then the soil. Both are source-over only, so they can be cached on their own. */
+function paintCachedScene(
+  ctx: CanvasRenderingContext2D,
+  world: EngineWorld,
+  state: StudioState,
+  R: Rect,
+): void {
   drawLampCone(ctx, world, state, R, 0)
   drawSubstrates(ctx, world, state, R, 0, 'soil')
 }
@@ -138,13 +149,16 @@ function repaint(
   g.setTransform(...d.m)
   g.imageSmoothingEnabled = ctx.imageSmoothingEnabled
   g.imageSmoothingQuality = ctx.imageSmoothingQuality
-  paintStaticScene(g, scene.world, scene.state, scene.R)
+  paintCachedScene(g, scene.world, scene.state, scene.R)
   g.restore()
 }
 
 /**
- * Draws the static layer (backdrop, lamp cone, soil) inside the vessel clip. The layer is painted into
- * `world.staticLayer` only when its key changes and blitted otherwise; the frame's vessel clip trims it.
+ * Draws the static layer inside the vessel clip: the backdrop live, then the lamp cone and soil from
+ * `world.staticLayer`, repainted only when its key changes. Source-over is associative, so this matches
+ * painting all three in order, up to the antialiased vessel edge (the frame's clip trims the blit).
+ * When the key changes on two frames in a row (the camera is easing or panning) it paints live instead,
+ * so motion costs no more than drawing without a cache; the first settled frame repaints the cache.
  * Without an offscreen 2D context it paints straight onto `ctx`. Nothing here reads `timestamp`.
  */
 export function drawStaticLayer(
@@ -155,18 +169,28 @@ export function drawStaticLayer(
   _timestamp: number,
   size: { w: number; h: number },
 ): void {
-  const canvas = world.staticLayer?.canvas ?? createScratchCanvas(1, 1)
+  drawBackdrop(ctx, world, state, R)
+  const prev = world.staticLayer
+  const canvas = prev?.canvas ?? createScratchCanvas(1, 1)
   const g = canvas.getContext('2d')
   const d = g ? deviceSpace(ctx) : null
   if (!g || !d) {
-    paintStaticScene(ctx, world, state, R)
+    paintCachedScene(ctx, world, state, R)
     return
   }
   const key = `${staticLayerKey(world, state, R, size)}|${d.key}`
-  if (world.staticLayer?.key !== key) {
+  const changed = prev !== null && key !== prev.seen
+  let cached = prev?.key ?? ''
+  if (cached !== key) {
+    if (changed && prev?.changed) {
+      paintCachedScene(ctx, world, state, R)
+      world.staticLayer = { key: cached, canvas, seen: key, changed }
+      return
+    }
     repaint(g, canvas, d, ctx, { world, state, R })
-    world.staticLayer = { key, canvas }
+    cached = key
   }
+  world.staticLayer = { key: cached, canvas, seen: key, changed }
   ctx.save()
   ctx.setTransform(1, 0, 0, 1, 0, 0)
   ctx.drawImage(canvas, 0, 0)

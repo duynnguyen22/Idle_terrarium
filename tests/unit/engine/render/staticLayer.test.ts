@@ -65,8 +65,6 @@ const FIELDS: [string, (k: Inputs) => void][] = [
   ['mineralSpots', (k) => void (k.world.mineralSpots = 0.5)],
   ['custom backdrop', () => void ((photo.current = { src: 'data:a' }), photo.revision++)],
   // Read by the cached painters but missing from the brief's minimum list
-  ['backdropHaze', (k) => void (k.state.backdropHaze = 70)],
-  ['parallax', (k) => void (k.world.view.par = { x: 1, y: -0.5 })],
   ['terrainContour values', (k) => void (k.world.terrainContour[3] = 2.5)],
   ['substrateGrains regenerated', (k) => void (k.world.substrateGrains = [{ rx: 0.9 }])],
   ['surfaceGrains', (k) => void k.world.surfaceGrains.push({ x: 0.3 })],
@@ -117,6 +115,14 @@ describe('staticLayerKey', () => {
       expect(keyOf(k), name).not.toBe(before)
     }
   })
+
+  it('staticLayerKey ignores the parallax and the backdrop haze, which only the live backdrop reads', () => {
+    const k = scene()
+    const before = keyOf(k)
+    k.world.view.par = { x: 1, y: -0.5 }
+    k.state.backdropHaze = 70
+    expect(keyOf(k)).toBe(before)
+  })
 })
 
 describe('drawStaticLayer', () => {
@@ -149,6 +155,55 @@ describe('drawStaticLayer', () => {
     expect(made).toHaveLength(1)
     expect(count(made[0]!.calls, 'fill')).toBe(2 * once)
     expect(count(main.calls, 'drawImage')).toBe(2)
+  })
+
+  it('blits the cache every frame while the relax-mode parallax drifts', () => {
+    const made = offscreenCanvases()
+    const main = mainContext()
+    const { world, state, R, size } = scene()
+    world.view.depthOn = true
+    state.relaxMode = true
+    let once = 0
+    for (let t = 0; t < 6; t++) {
+      world.view.par = { x: Math.sin(t), y: Math.cos(t) }
+      drawStaticLayer(main.ctx, world, state, R, t * 16, size)
+      if (t === 0) once = count(made[0]!.calls, 'fill')
+    }
+
+    expect(once).toBeGreaterThan(0)
+    expect(count(made[0]!.calls, 'fill')).toBe(once)
+    expect(count(main.calls, 'drawImage')).toBe(6)
+    expect(count(main.calls, 'fill')).toBe(0)
+  })
+
+  it('paints live while the camera keeps moving, then caches once it settles', () => {
+    const made = offscreenCanvases()
+    const main = mainContext()
+    const { world, state, R, size } = scene()
+    const frame = (z: number) => {
+      world.view.cam.z = z
+      drawStaticLayer(main.ctx, world, state, R, 0, size)
+      return {
+        cached: count(made[0]!.calls, 'fill'),
+        live: count(main.calls, 'fill'),
+        blits: count(main.calls, 'drawImage'),
+      }
+    }
+    const first = frame(1)
+    const second = frame(1.1)
+    const third = frame(1.2)
+    const fourth = frame(1.3)
+    const settled = frame(1.3)
+    const steady = frame(1.3)
+
+    // The first change repaints the cache; a second change in a row means motion, so the frame paints live
+    expect(second).toMatchObject({ cached: 2 * first.cached, live: 0, blits: 2 })
+    expect(third).toMatchObject({ cached: second.cached, blits: 2 })
+    expect(third.live).toBeGreaterThan(0)
+    expect(fourth).toMatchObject({ cached: second.cached, live: 2 * third.live, blits: 2 })
+    // Settled: one repaint, then the cache is blitted every frame
+    expect(settled).toMatchObject({ cached: 3 * first.cached, live: fourth.live, blits: 3 })
+    expect(steady).toMatchObject({ cached: settled.cached, live: fourth.live, blits: 4 })
   })
 
   it('paints straight onto the frame when no offscreen context can be had', () => {
