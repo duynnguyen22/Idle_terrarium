@@ -13,12 +13,12 @@ import type { EngineWorld } from '../world'
 import { frameScale, type Rng } from './constants'
 import { effectiveSubstrate, effectiveSubstrates, setEffectiveSubstrate } from './telemetry'
 
-export const GRAVITY = 0.00085
-export const MAX_WATER_MM = 80
-export const MAX_GRAVEL_MM = 30
-export const MAX_LAND_MM = 60
+const GRAVITY = 0.00085
+const MAX_WATER_MM = 80
+const MAX_GRAVEL_MM = 30
+const MAX_LAND_MM = 60
 export const MAX_CONTOUR_MM = 18
-export const MAX_SURFACE_GRAINS = 220
+const MAX_SURFACE_GRAINS = 220
 /** Water split a first water landing sets when the build has no pool yet (prototype 2625). */
 const NEW_POOL_SPLIT = 0.3
 export const NEW_POOL_TOAST = 'Started a pool on the left. New water cycles for about 3 weeks.'

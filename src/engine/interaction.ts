@@ -5,23 +5,21 @@ import { settleDecor } from './items'
 import type { EngineWorld } from './world'
 
 /** Hit radius in normalized units at scale 1 (prototype 3195). */
-export const HIT_RADIUS = 0.085
+const HIT_RADIUS = 0.085
 /** Magnetic snap radius around a host mount point, in normalized units. */
 export const SNAP_RADIUS = 0.045
 /** Hardscape mount points are expressed in units of this size times the host's scale. */
-export const MOUNT_HOST_SIZE = 0.18
+const MOUNT_HOST_SIZE = 0.18
 
 /** Every cue name the prototype's playTactileASMR (1611-1665) defines. */
 export type AsmrCue = 'mist' | 'chime' | 'repot' | 'prune' | 'scatter' | 'pour_water'
 
-export interface ToolEffect {
+interface ToolEffect {
   sound?: AsmrCue
   toast?: string
   /** The press starts a hold (mist): the caller captures the pointer and ends it on release. */
   hold?: boolean
 }
-
-export type CareTool = 'mist' | 'prune' | 'boost' | 'scrub'
 
 /**
  * Topmost (highest zIndex) item within `0.085 * scale` of (nx, ny). Distance-based, as in the prototype; the

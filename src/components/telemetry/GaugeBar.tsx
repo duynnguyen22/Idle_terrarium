@@ -1,4 +1,4 @@
-export interface GaugeBand {
+interface GaugeBand {
   lo: number
   hi: number
   /** Slack either side of lo..hi that still counts as in band. */

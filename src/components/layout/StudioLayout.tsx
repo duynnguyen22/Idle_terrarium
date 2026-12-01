@@ -1,15 +1,10 @@
 import { useAtom, useAtomValue } from 'jotai'
 import { cn } from 'cn'
-import { useEffect, type ReactNode } from 'react'
-import { GrowthBoard } from '@/components/growth/GrowthBoard'
+import { lazy, Suspense, useEffect, type ReactNode } from 'react'
 import { LightingControls } from '@/components/nav/LightingControls'
-import { AwayCard } from '@/components/stage/AwayCard'
 import { CareToolbar } from '@/components/stage/CareToolbar'
 import { ItemInspector } from '@/components/stage/ItemInspector'
-import { PerfHud } from '@/components/stage/PerfHud'
-import { SaveDock } from '@/components/stage/SaveDock'
 import { ViewControls } from '@/components/stage/ViewControls'
-import { TourCaption } from '@/components/stage/TourCaption'
 import { RelaxDock } from '@/components/stage/RelaxDock'
 import { Toaster } from '@/components/ui/sonner'
 import { useAudio } from '@/hooks/useAudio'
@@ -29,6 +24,23 @@ import { PhoneTabBar } from './phone/PhoneTabBar'
 import { RightTelemetry } from './RightTelemetry'
 import { TopNav } from './TopNav'
 import { useDrawerA11y } from './useDrawerA11y'
+
+// Overlays are not needed for first paint, so they load as separate chunks.
+const GrowthBoard = lazy(() =>
+  import('@/components/growth/GrowthBoard').then((m) => ({ default: m.GrowthBoard })),
+)
+const AwayCard = lazy(() =>
+  import('@/components/stage/AwayCard').then((m) => ({ default: m.AwayCard })),
+)
+const PerfHud = lazy(() =>
+  import('@/components/stage/PerfHud').then((m) => ({ default: m.PerfHud })),
+)
+const SaveDock = lazy(() =>
+  import('@/components/stage/SaveDock').then((m) => ({ default: m.SaveDock })),
+)
+const TourCaption = lazy(() =>
+  import('@/components/stage/TourCaption').then((m) => ({ default: m.TourCaption })),
+)
 
 /** Room the stage leaves for the tab bar (and the open sheet) on a phone, or for the rail in landscape. */
 const STAGE_MARGIN = {
@@ -86,17 +98,25 @@ export function StudioLayout({ children }: { children: ReactNode }) {
           <LightingControls />
           <CareToolbar />
           <ViewControls />
-          <SaveDock />
+          <Suspense fallback={null}>
+            <SaveDock />
+          </Suspense>
           <ItemInspector />
           <RelaxDock />
-          <AwayCard />
-          {!handheld && <GrowthBoard />}
-          <TourCaption />
-          <PerfHud />
+          <Suspense fallback={null}>
+            <AwayCard />
+            {!handheld && <GrowthBoard />}
+            <TourCaption />
+            <PerfHud />
+          </Suspense>
         </main>
         <RightTelemetry drawerOpen={drawer === 'right'} />
         {/* Handheld: a fixed sheet, so it sits outside the stage's @container (which would contain it). */}
-        {handheld && <GrowthBoard />}
+        {handheld && (
+          <Suspense fallback={null}>
+            <GrowthBoard />
+          </Suspense>
+        )}
         <Toaster position="top-center" offset={64} />
       </div>
       <PhoneTabBar />

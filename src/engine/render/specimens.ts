@@ -2,6 +2,7 @@ import { findCatalogDef, type CatalogId } from '@/data/catalog'
 import type { CatalogDef, PlacedItem, Rect } from '@/data/types'
 import type { StudioState } from '@/store/studio'
 import { canMount } from '../interaction'
+import { itemIndex, type ItemLookup } from '../itemIndex'
 import { babyScale } from '../simulation/breed'
 import { sproutScale } from '../simulation/dayTick'
 import { gpuImage } from '../sprites/gpuImage'
@@ -17,14 +18,14 @@ import { drawGroundShadow, drawMountShadow, lightK, silhouetteOf } from './shado
 /**
  * Pixel box of a placed item: centre and drawn size, with the sprout / baby scale applied.
  * Shared by the specimen pass, the mark rings and the camera so all agree on the item's extent.
- * With `view` the box carries the item's depth-plane shift; `items` (the world's items) lets a mounted item
- * take its parent's plane. Without `view` the box is the unshifted one, which hit testing uses.
+ * With `view` the box carries the item's depth-plane shift; `items` (the world's items, or their uid index)
+ * lets a mounted item take its parent's plane. Without `view` the box is the unshifted one, which hit testing uses.
  */
 export function itemBox(
   R: Rect,
   item: PlacedItem,
   view?: ViewState,
-  items?: readonly PlacedItem[],
+  items?: ItemLookup,
 ): { x: number; y: number; size: number } | null {
   const def = findCatalogDef(item.id)
   if (!def) return null
@@ -57,12 +58,13 @@ function drawItemShadow(
   def: CatalogDef,
   box: ItemBox,
   plane: ReturnType<typeof planeOf>,
+  byUid: ReadonlyMap<string, PlacedItem>,
 ): void {
   const { r } = vesselMetrics(R)
   if (item.parentUid) {
     // Masked by the parent as drawn, so both boxes come from itemBox with the same view.
-    const parent = world.items.find((p) => p.uid === item.parentUid)
-    const parentBox = parent && itemBox(R, parent, world.view, world.items)
+    const parent = byUid.get(item.parentUid)
+    const parentBox = parent && itemBox(R, parent, world.view, byUid)
     if (parent && parentBox) drawMountShadow(ctx, state, R, item, box, parent, parentBox)
   } else {
     const shiftY = planeShiftFor(world.view, plane, r).y
@@ -236,10 +238,11 @@ function drawMountNodes(
   world: EngineWorld,
   def: CatalogDef,
   box: ItemBox,
+  byUid: ReadonlyMap<string, PlacedItem>,
 ): void {
   const { x: px, y: py, size: drawSize } = box
   if (world.draggingId && def.category === 'hardscape' && def.mountPoints) {
-    const draggedItem = world.items.find((i) => i.uid === world.draggingId)
+    const draggedItem = byUid.get(world.draggingId)
     const draggedDef = draggedItem ? findCatalogDef(draggedItem.id) : null
     if (draggedItem && draggedDef && canMount(draggedItem, draggedDef)) {
       def.mountPoints.forEach((mp) => {
@@ -267,6 +270,7 @@ function drawSpecimen(
   R: Rect,
   timestamp: number,
   item: PlacedItem,
+  byUid: ReadonlyMap<string, PlacedItem>,
 ): void {
   const def = findCatalogDef(item.id)
   if (!def) return
@@ -277,14 +281,14 @@ function drawSpecimen(
       : getSprite(item.id as CatalogId)
 
   // The plane decides the parallax shift (already in the box) and the haze; a mount takes its parent's.
-  const plane = planeOf(item, world.items)
-  const box = itemBox(R, item, world.view, world.items)
+  const plane = planeOf(item, byUid)
+  const box = itemBox(R, item, world.view, byUid)
   if (!box) return
   const { x: px, y: py, size: drawSize } = box
 
   ctx.save()
   ctx.translate(px, py)
-  drawItemShadow(ctx, world, state, R, item, def, box, plane)
+  drawItemShadow(ctx, world, state, R, item, def, box, plane, byUid)
 
   // Subtle gentle sway for flora
   let sway = 0
@@ -308,16 +312,18 @@ function drawSpecimen(
   ctx.restore()
 
   drawSelectionHalo(ctx, state, item, box)
-  drawMountNodes(ctx, world, def, box)
+  drawMountNodes(ctx, world, def, box, byUid)
 }
 
 /**
  * Placed flora, hardscape and fauna (prototype renderPlacedSpecimens): sprite blit with scale, rotation, flip
  * and sway, night glow, growth-stage overlays, animated waterfall, selection halo and snap-target nodes.
  * Mounted children are NOT re-positioned here (the prototype mutated items while drawing); the tick does that.
+ * The uid index is built once per frame and shared by every item's parent lookup.
  */
 export const drawSpecimens: RenderFn = (ctx, world, state, R, timestamp) => {
   const sorted = [...world.items].sort((a, b) => (a.zIndex || 0) - (b.zIndex || 0))
+  const byUid = itemIndex(world.items)
 
-  sorted.forEach((item) => drawSpecimen(ctx, world, state, R, timestamp, item))
+  sorted.forEach((item) => drawSpecimen(ctx, world, state, R, timestamp, item, byUid))
 }

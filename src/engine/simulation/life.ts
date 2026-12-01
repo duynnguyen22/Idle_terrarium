@@ -10,7 +10,7 @@ import { spreadMoss } from './moss'
 
 export type LifeKind = 'bloom' | 'frond' | 'shoot' | 'moss'
 
-export interface LifeDef {
+interface LifeDef {
   kind: LifeKind
   /** Tank days for one full cycle. */
   days: number
@@ -68,8 +68,8 @@ export function ensureLife(world: EngineWorld, rng: Rng): void {
   for (const item of world.items) initLife(item, rng)
 }
 
-export const FLORA_CAP = 18
-export const SPECIES_CAP = 3
+const FLORA_CAP = 18
+const SPECIES_CAP = 3
 export const ITEM_CAP = 70
 
 /** Most leaf-drop motes the ambient list will hold. */
@@ -84,7 +84,7 @@ const SEEDLING_LIFT = 0.05
 export const LEAF_TTL = 240
 
 /** Warm grow light gives 10% less light and growth than white. */
-export const WARM_LIGHT_FACTOR = 0.9
+const WARM_LIGHT_FACTOR = 0.9
 
 /** Light a bloom plant receives: a grow lamp is strong (warm light 10% less), ambient room light is weak. */
 export function lightDose(state: Pick<StudioState, 'hasGrowLamp' | 'lampColor'>): number {

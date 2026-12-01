@@ -26,7 +26,7 @@ import {
 import type { EngineWorld } from './world'
 
 /** Falls Lake's new-build mold bloom countdown (prototype applyFallsLakePreset `state.bloomTimer = 700`). */
-export const FALLS_BLOOM_TIMER = 700
+const FALLS_BLOOM_TIMER = 700
 /** The prototype measures every 'land'-anchored preset item from the land surface at this x (`sY`). */
 const LAND_REF_X = 0.6
 

@@ -4,7 +4,7 @@ import { randomLandX } from '../geometry'
 import type { EngineWorld } from '../world'
 import { frameScale, simSpeedMult, type Rng } from './constants'
 
-export const MOLD_BLOOM_TOAST =
+const MOLD_BLOOM_TOAST =
   'A little white mold appeared. That is normal in a new build; the springtails will clear it.'
 
 export function countCleanupCrew(world: EngineWorld): number {

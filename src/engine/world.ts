@@ -1,6 +1,7 @@
 import type { CareIssue } from '@/data/care'
 import type { MossTuft, PlacedItem, SubstrateDepths } from '@/data/types'
 import { TERRAIN_POINTS, type WorldEntity } from '@/data/world'
+import type { StaticLayerCache } from './render/staticLayer'
 import { createView, type ViewState } from './view'
 
 export interface Point {
@@ -82,6 +83,8 @@ export interface EngineWorld {
   wasPouring: boolean
   /** Drawing flags copied in by the engine hook each frame; never persisted. */
   view: ViewState
+  /** The painted backdrop, lamp cone and soil, reused while nothing they are drawn from changes. */
+  staticLayer: StaticLayerCache | null
 }
 
 export function createWorld(): EngineWorld {
@@ -138,5 +141,6 @@ export function createWorld(): EngineWorld {
     wasMisting: false,
     wasPouring: false,
     view: createView(),
+    staticLayer: null,
   }
 }

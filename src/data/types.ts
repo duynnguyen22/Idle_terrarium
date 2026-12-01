@@ -4,7 +4,7 @@ export type LightingId = 'dawn' | 'sunlight' | 'twilight' | 'night'
 export type SoundPresetId = 'stream' | 'rain' | 'forest' | 'night' | 'piano' | 'musicbox' | 'bowls'
 export type GrowthStage = 'sprout' | 'mature' | 'lush'
 export type PumpFlow = 'off' | 'gentle' | 'strong'
-export type FaunaHabitat = 'water' | 'shore' | 'land' | 'glass'
+type FaunaHabitat = 'water' | 'shore' | 'land' | 'glass'
 export type AiState = 'wandering' | 'resting' | 'foraging' | 'exploring' | 'hiding'
 
 export interface Rect {
@@ -14,7 +14,7 @@ export interface Rect {
   h: number
 }
 
-export interface MountPoint {
+interface MountPoint {
   ox: number
   oy: number
 }
@@ -61,7 +61,7 @@ export interface FloraDef extends BaseDef {
 export type DecorTheme = 'village' | 'japan' | 'people' | 'animals' | 'lights'
 
 /** Night-glow fields shared by hardscape and decor. `glowAt` is the design-space anchor, `glowR` the radius. */
-export interface GlowFields {
+interface GlowFields {
   glowsAtNight?: boolean
   glowColor?: string
   glowAt?: readonly [number, number]
@@ -115,7 +115,7 @@ export interface SubstrateDepths {
 }
 
 /** Per-plant life-cycle position: `cyc` 0..1 through the species cycle, `n` completed cycles, `tendrils` grown shoots. */
-export interface LifeState {
+interface LifeState {
   cyc: number
   n: number
   tendrils: number

@@ -9,7 +9,7 @@ import { HARDSCAPE_SPRITES } from './hardscape'
 const DESIGN_SIZE = 128
 
 /** Pose sprites that are not catalog items (drawn in place of one while it rests). */
-export type PoseSpriteId = 'bumblebee_millipede_curl'
+type PoseSpriteId = 'bumblebee_millipede_curl'
 export type SpriteId = CatalogId | PoseSpriteId
 
 const SPRITES: Partial<Record<SpriteId, DrawFn>> = {

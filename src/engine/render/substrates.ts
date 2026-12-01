@@ -14,7 +14,7 @@ import { num, str } from './metrics'
 import { bankGeometry, terrainOf, type BankGeometry } from './terrain'
 import { drawWater } from './water'
 
-export type SubstratePhase = 'soil' | 'water'
+type SubstratePhase = 'soil' | 'water'
 
 type SubstrateLayer = (typeof SUBSTRATE_LAYERS)[number]
 

@@ -24,10 +24,7 @@ const POOL_MIN_X = 0.17
 const LAND_MIN_X = 0.2
 const LAND_MAX_X = 0.8
 
-export type FaunaState = Pick<
-  StudioState,
-  'timeSpeed' | 'substrates' | 'waterSplit' | 'lighting'
-> & {
+type FaunaState = Pick<StudioState, 'timeSpeed' | 'substrates' | 'waterSplit' | 'lighting'> & {
   reducedMotion?: boolean
 }
 

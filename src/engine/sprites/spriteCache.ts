@@ -1,9 +1,9 @@
 import type { CatalogId } from '@/data/catalog'
 import { drawSprite, type SpriteId } from './drawSprite'
 
-export const SPRITE_SIZE = 256
+const SPRITE_SIZE = 256
 
-export type CreateCanvas = () => HTMLCanvasElement
+type CreateCanvas = () => HTMLCanvasElement
 
 const defaultCreateCanvas: CreateCanvas = () => document.createElement('canvas')
 
@@ -40,7 +40,7 @@ export function getSprite(id: SpriteId): HTMLCanvasElement {
   return canvas
 }
 
-export const SHARP_SIZE = 512
+const SHARP_SIZE = 512
 const SHARP_FROM_DEVICE_PX = 300
 const SHARP_CAP = 48
 
@@ -76,7 +76,7 @@ export function warmSpriteCache(ids: readonly SpriteId[]): void {
 /** Catalog thumbnails are square PNGs of this many pixels. */
 export const THUMB_SIZE = 192
 
-export type ThumbnailFrame = { scale: number; cx: number; cy: number }
+type ThumbnailFrame = { scale: number; cx: number; cy: number }
 
 /**
  * How to frame a sprite so its drawn pixels fill a THUMB_SIZE square with a 12% margin.

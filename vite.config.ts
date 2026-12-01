@@ -10,4 +10,20 @@ export default defineConfig({
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          const vendor = [
+            'node_modules/react/',
+            'node_modules/react-dom/',
+            'node_modules/scheduler/',
+            'node_modules/@radix-ui/',
+            'node_modules/jotai/',
+          ]
+          if (vendor.some((v) => id.includes(v))) return 'vendor'
+        },
+      },
+    },
+  },
 })

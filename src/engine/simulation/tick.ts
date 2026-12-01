@@ -6,6 +6,7 @@ import { studioStateAtom, type StudioState } from '@/store/studio'
 import { computeCareReport } from '../care'
 import { envModel } from '../room'
 import type { AsmrCue } from '../interaction'
+import { itemIndex } from '../itemIndex'
 import type { EngineWorld } from '../world'
 import { advanceClock } from './clock'
 import type { Rng } from './constants'
@@ -21,7 +22,7 @@ import { siphonStep, spawnPourStream, stepPourParticles } from './pouring'
 import { eventText, NOTABLE } from './report'
 import { pushTelemetry } from './telemetry'
 
-export interface TickDeps {
+interface TickDeps {
   /** The jotai store holding the studio atoms; defaults to the app store. */
   store?: Store
   rng?: Rng
@@ -46,9 +47,10 @@ const LIVE_TOAST_GAP_MS = 20_000
  * kx-independent and divided by the current tank's kx, so a child keeps its pixel offset across vessel switches.
  */
 export function syncChildren(world: EngineWorld, kx = 1): void {
+  const byUid = itemIndex(world.items)
   for (const item of world.items) {
     if (!item.parentUid || item.uid === world.draggingId) continue
-    const parent = world.items.find((p) => p.uid === item.parentUid)
+    const parent = byUid.get(item.parentUid)
     if (parent) {
       item.x = parent.x + (item.offsetX || 0) / kx
       item.y = parent.y + (item.offsetY || 0)

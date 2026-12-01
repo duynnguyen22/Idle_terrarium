@@ -2,7 +2,7 @@ import { atom } from 'jotai'
 import { toast } from 'sonner'
 import { appStore } from './appStore'
 
-export interface ToastState {
+interface ToastState {
   message: string
   visible: boolean
 }

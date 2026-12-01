@@ -21,7 +21,6 @@
     "@tailwindcss/vite": "^4.3.4",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
-    "input-otp": "^1.5.0",
     "jotai": "^3.0.2",
     "lucide-react": "^1.72.0",
     "radix-ui": "^1.8.1",

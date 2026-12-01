@@ -10,7 +10,7 @@ let lastCommitted: WorldSnapshot | null = null
 const engineSnapshots = new WeakSet<WorldSnapshot>()
 
 /** Who caused a commit: a player edit, or the engine keeping the store current. */
-export type CommitOrigin = 'player' | 'engine'
+type CommitOrigin = 'player' | 'engine'
 
 /** Called by the engine hook once it has created its world. */
 export function registerWorld(world: EngineWorld): void {

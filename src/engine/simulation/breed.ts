@@ -20,7 +20,7 @@ export interface BreedConditions {
   smallPrey: number
 }
 
-export interface BreedDef {
+interface BreedDef {
   /** Tank days of good conditions per newborn. */
   days: number
   /** Most individuals of the species, babies included. */
@@ -104,7 +104,7 @@ export const NO_BREED_NOTE: Readonly<Partial<Record<string, string>>> = {
 }
 
 /** Who eats whom. Hunting slows the prey's breeding; only while you watch can it take one. */
-export const PREDATION: readonly { pred: string; prey: readonly string[]; perDay: number }[] = [
+const PREDATION: readonly { pred: string; prey: readonly string[]; perDay: number }[] = [
   { pred: 'phantasmal_dart', prey: ['springtails', 'dwarf_white'], perDay: 0.12 },
   { pred: 'vampire_crab', prey: ['ramshorn_snail'], perDay: 0.12 },
 ]
