@@ -21,8 +21,6 @@ export interface ToolEffect {
   hold?: boolean
 }
 
-export type CareTool = 'mist' | 'prune' | 'boost' | 'scrub'
-
 /**
  * Topmost (highest zIndex) item within `0.085 * scale` of (nx, ny). Distance-based, as in the prototype; the
  * horizontal distance is scaled by the tank's KX so the hit area stays round on screen (prototype 6291).
