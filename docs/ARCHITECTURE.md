@@ -103,6 +103,14 @@ save controller's job ("When the studio is saved" below).
 - **Components write atoms.** A slider or button sets an atom. The engine sees the new value on
   the next frame.
 - **Components change the world** through the engine bridge, or through a service that uses it.
+- **The renderer caches what holds still.** `src/engine/render/staticLayer.ts` paints the lamp
+  cone and the soil substrates onto an offscreen canvas and blits it each frame. The backdrop,
+  condensation and mineral spots are drawn live every frame. The cache is keyed by the vessel,
+  lighting, substrates, backdrop, camera, rectangle, canvas size and the grain and moss lists; it
+  repaints only when that key changes. While the camera is moving (the key changes on two frames in
+  a row) it paints live instead, and repaints once the view settles. `itemIndex(items)` in
+  `src/engine/itemIndex.ts` builds a uid-to-item map once per tick or frame, so lookups by parent
+  uid do not scan the list.
 
 ## Where do I put...?
 
