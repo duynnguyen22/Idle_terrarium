@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { CatalogGrid } from '@/components/catalog/CatalogGrid'
 import { LampColorControl } from '@/components/catalog/LampColorControl'
@@ -76,12 +76,12 @@ describe('phone tab bar', () => {
     expect(right()).toHaveAttribute('data-drawer-open', 'true')
   })
 
-  it('Growth opens the growth board and closes the away card', () => {
+  it('Growth opens the growth board and closes the away card', async () => {
     appStore.set(awayIndexAtom, 0)
     render(<StudioLayout>{null}</StudioLayout>)
     click(tab('Growth'))
     expect(tab('Growth')).toHaveAttribute('aria-pressed', 'true')
-    expect(document.getElementById('growth-board')).toBeInTheDocument()
+    await waitFor(() => expect(document.getElementById('growth-board')).toBeInTheDocument())
     expect(appStore.get(awayIndexAtom)).toBeNull()
   })
 
