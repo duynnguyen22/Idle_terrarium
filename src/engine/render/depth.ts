@@ -1,6 +1,7 @@
 import type { LightingId, PlacedItem, Rect } from '@/data/types'
 import type { StudioState } from '@/store/studio'
 import { traceVesselPath } from '../geometry'
+import { lookupItem, type ItemLookup } from '../itemIndex'
 import { createScratchCanvas } from '../sprites/spriteCache'
 import type { ViewState } from '../view'
 import type { Point } from '../world'
@@ -13,10 +14,10 @@ type Plane = 0 | 1 | 2
  * Which plane an item is drawn on (prototype planeOf 7748). A mounted item sits on its parent's plane, so a
  * fern on the moss wall moves with the wall; an orphan, or one whose parent is not in `items`, is on plane 1.
  */
-export function planeOf(item: PlacedItem, items?: readonly PlacedItem[]): Plane {
+export function planeOf(item: PlacedItem, items?: ItemLookup): Plane {
   if (item.id === 'moss_wall_cliff') return 2
   if (item.parentUid) {
-    const parent = items?.find((p) => p.uid === item.parentUid)
+    const parent = lookupItem(items, item.parentUid)
     return parent ? planeOf(parent) : 1
   }
   if (item.category === 'hardscape') return 1

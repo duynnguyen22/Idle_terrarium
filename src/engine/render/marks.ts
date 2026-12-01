@@ -1,3 +1,4 @@
+import { itemIndex } from '../itemIndex'
 import { activePings } from '../marks'
 import { itemBox } from './specimens'
 import type { RenderFn } from './metrics'
@@ -7,11 +8,12 @@ export const drawMarks: RenderFn = (ctx, world, _state, R, timestamp) => {
   const { rings } = world.marks
   const pings = activePings(world, timestamp)
   if (rings.length === 0 && pings.length === 0) return
+  const byUid = itemIndex(world.items)
 
   const ring = (uid: string, style: () => void) => {
-    const item = world.items.find((i) => i.uid === uid)
+    const item = byUid.get(uid)
     if (!item) return
-    const box = itemBox(R, item, world.view, world.items)
+    const box = itemBox(R, item, world.view, byUid)
     if (!box) return
     ctx.save()
     style()
