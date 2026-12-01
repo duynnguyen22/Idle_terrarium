@@ -2,21 +2,19 @@ import type { Rect } from '@/data/types'
 import type { StudioState } from '@/store/studio'
 import { applyCamera } from '../view'
 import type { EngineWorld } from '../world'
-import { getCustomBackdrop } from '@/lib/backdropPhoto'
 import { drawBaseBoard, drawSky } from './background'
-import { drawMiniatureBackdrop } from './backdrop'
 import { drawCondensation, drawMineralSpots } from './condensation'
-import { drawGlassDepth, planeShiftFor } from './depth'
+import { drawGlassDepth } from './depth'
 import { drawLid, drawPaludariumFrontFrame } from './frame'
 import { drawLamp, drawLampTint } from './lamp'
-import { vesselMetrics } from './metrics'
 import { drawMist } from './mist'
 import { drawParticles } from './particles'
 import { drawPouring } from './pouring'
 import { drawMarks } from './marks'
 import { drawSpecimens } from './specimens'
+import { drawStaticLayer } from './staticLayer'
 import { drawSubstrates } from './substrates'
-import { beginVesselClip, drawLampCone, drawVesselRim } from './vessel'
+import { beginVesselClip, drawVesselRim } from './vessel'
 
 /**
  * Vessel rect inside a canvas of CSS size `canvasW x canvasH`, centred on the canvas (prototype
@@ -62,21 +60,9 @@ export function renderFrame(
   // 3. Everything inside the glass is clipped to the vessel path
   ctx.save()
   beginVesselClip(ctx, world, state, R, timestamp)
-  // 3A. Painted miniature landscape on the back glass, then the lamp's light cone over it. The back glass is
-  // the furthest plane: with depth on it shifts most, and is drawn a touch larger so no edge shows.
-  if (world.view.depthOn) {
-    const { cx, cy, r } = vesselMetrics(R)
-    const bs = planeShiftFor(world.view, 2, r)
-    ctx.save()
-    ctx.translate(cx + bs.x * 1.4, cy + bs.y * 1.4)
-    ctx.scale(1.05, 1.05)
-    ctx.translate(-cx, -cy)
-    drawMiniatureBackdrop(ctx, state, R, getCustomBackdrop())
-    ctx.restore()
-  } else drawMiniatureBackdrop(ctx, state, R, getCustomBackdrop())
-  drawLampCone(ctx, world, state, R, timestamp)
-  // 4. Land strata, pool gravel bed, bank, surface grains, moss & mold
-  drawSubstrates(ctx, world, state, R, timestamp, 'soil')
+  // 3A-4. The static layer: the painted landscape on the back glass, the lamp's light cone over it, then land
+  // strata, pool gravel bed, bank, surface grains, moss & mold. Cached between frames until its key changes.
+  drawStaticLayer(ctx, world, state, R, timestamp, size)
   // 5. Placed flora, waterfall hardscapes & fauna
   drawSpecimens(ctx, world, state, R, timestamp)
   // 5B. Dashed rings and pulsing pings around marked items
