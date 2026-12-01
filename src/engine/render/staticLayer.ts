@@ -26,8 +26,9 @@ function ends(list: readonly WorldEntity[]): string {
 }
 
 /**
- * Everything the cached lamp cone and soil are painted from (plus the brief's fields for the live
- * backdrop, condensation and mineral spots). The cache is only repainted when one of these changes.
+ * Everything the cached lamp cone and soil are painted from. Condensation, mineral spots and the
+ * backdrop are drawn live each frame; their fields are in the key only so the cache follows their
+ * changes. The cache is only repainted when one of these changes.
  */
 export function staticLayerKey(
   world: EngineWorld,
@@ -63,7 +64,7 @@ export function staticLayerKey(
     Math.round(world.mineralSpots * 20),
     // A revision, not the data URL: two photos can share a src length and a src can be very long
     custom ? `photo#${getCustomBackdropRevision()}` : '',
-    // Also read by the cached painters. The parallax and the backdrop haze are not: the backdrop is live.
+    // Also read by the cached painters. The parallax and the backdrop haze are not (the backdrop is drawn live).
     world.terrainContour.join(','),
     ends(world.substrateGrains),
     ends(world.surfaceGrains),

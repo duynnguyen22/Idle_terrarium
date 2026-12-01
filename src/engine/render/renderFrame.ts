@@ -60,8 +60,8 @@ export function renderFrame(
   // 3. Everything inside the glass is clipped to the vessel path
   ctx.save()
   beginVesselClip(ctx, world, state, R, timestamp)
-  // 3A-4. The static layer: the painted landscape on the back glass, the lamp's light cone over it, then land
-  // strata, pool gravel bed, bank, surface grains, moss & mold. Cached between frames until its key changes.
+  // 3A-4. The static layer: the lamp's light cone and the soil substrates (land strata, pool gravel bed, bank,
+  // surface grains, moss & mold). The backdrop is drawn live; only the cone and substrates are cached until the key changes.
   drawStaticLayer(ctx, world, state, R, timestamp, size)
   // 5. Placed flora, waterfall hardscapes & fauna
   drawSpecimens(ctx, world, state, R, timestamp)

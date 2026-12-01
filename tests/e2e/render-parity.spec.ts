@@ -5,6 +5,10 @@ import fixture from './fixtures/falls-lake-v5.json' with { type: 'json' }
 test.use({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 })
 
 test('a saved Falls Lake garden renders the same pixels', async ({ page }) => {
+  test.skip(
+    process.platform !== 'darwin',
+    'golden is chromium-darwin only; add a linux golden to run on CI',
+  )
   await page.addInitScript((save) => {
     localStorage.setItem('botanica_studio_v1', save)
   }, JSON.stringify(fixture))

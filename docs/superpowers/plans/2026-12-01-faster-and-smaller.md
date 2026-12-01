@@ -17,7 +17,7 @@ Measured on 2026-12-01 at commit `908006c`, branch `feat/local-save-mode`:
 | Metric | Before | After | Target after this plan |
 |---|---|---|---|
 | `src/` size | 255 files, 20,164 non-blank lines (1,149 are comments) | 254 files, 20,147 non-blank lines | about 17,000 non-blank lines |
-| Production JS | 725.8 kB (239 kB gzip), one chunk | entry 360.6 kB (122 kB gzip) + vendor 347.4 kB + five lazy overlay chunks (0.5 to 11.5 kB) | under 450 kB initial chunk, overlays lazy |
+| Production JS | 725.8 kB (239 kB gzip), one chunk | entry 360.6 kB (122 kB gzip) + vendor 347.4 kB + five lazy overlay chunks (0.5 to 11.5 kB); overlays are always mounted so all chunks load at boot: about 731 kB total (about 233 kB gzip), the gain is vendor caching and parallel fetch, not fewer bytes | under 450 kB initial chunk, overlays lazy |
 | Production CSS | 120.6 kB | 103.8 kB (remaining bytes are utility CSS from live usage; target not reached) | under 90 kB |
 | `pnpm test` | 24.8 s, 914 tests, jsdom created 76 times (39% of time) | 9.5 s on an idle machine, 15 to 25 s under heavy load, 925 tests | under 12 s |
 | Frame cost on the Falls Lake preset | 60 fps (vsync-capped), slowest frame 17 ms (headless Chromium, dev server; Task 1) | Normal speed: 60 fps, slowest 17 ms (vsync-bound, unchanged). Under 6x CPU throttle (Task 4): fps 23 to 25 became 31 to 32, slowest 67 to 83 ms became 50 to 67 ms | static layer under 10% of frame, specimens no longer O(n²) |

@@ -19,7 +19,7 @@ export default defineConfig({
             'node_modules/react-dom/',
             'node_modules/scheduler/',
             'node_modules/@radix-ui/',
-            'node_modules/jotai',
+            'node_modules/jotai/',
           ]
           if (vendor.some((v) => id.includes(v))) return 'vendor'
         },
