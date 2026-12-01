@@ -1,7 +1,8 @@
-@import 'tailwindcss';
+@import 'tailwindcss' source(none);
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
-
+@source '../src';
+@source '../index.html';
 @theme {
   --font-display: 'Fraunces', serif;
   --font-sans: 'Inter', sans-serif;
@@ -162,26 +163,6 @@
   .font-mono-clock {
     font-family: var(--font-sans);
     font-variant-numeric: tabular-nums;
-  }
-
-  /* Floating inspector square button */
-  .inspector-btn {
-    width: 34px;
-    height: 34px;
-    flex-shrink: 0;
-    white-space: nowrap;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 8px;
-    transition: all 0.15s ease;
-  }
-  .inspector-btn:hover {
-    background-color: rgba(27, 59, 43, 0.08);
-    transform: translateY(-1px);
-  }
-  .inspector-btn:active {
-    transform: translateY(0);
   }
 
   /* Relax mode */
