@@ -1,13 +1,11 @@
-import type { AwayReport, EventKind } from '@/data/events'
+import type { AwayReport } from '@/data/events'
 import { getWorld, mutateWorld, tryGetWorld } from '@/engine/engineBridge'
 import { hasPool, randomLandX } from '@/engine/geometry'
 import { catchUpSpan } from '@/engine/simulation/catchup'
 import { paceMs } from '@/engine/simulation/pace'
-import { durationLabel } from '@/engine/simulation/report'
 import { flushTelemetry } from '@/engine/simulation/telemetry'
 import { refreshCareReport } from '@/engine/simulation/tick'
 import { play } from '@/services/audio'
-import { account, activeIdAtom, phaseAtom } from '@/services/account'
 import { appStore } from '@/store/appStore'
 import { awayIndexAtom, openAwayAtom, startTourAtom } from '@/store/overlay'
 import {
@@ -23,29 +21,11 @@ import {
 const MOLD_DAYS = 3
 const MOLD_CHANCE = 0.6
 
-interface JournalFromReport {
-  note: string
-  events: { kind: EventKind; text: string }[]
-  key: string
-}
-
-/** The journal note, event list and dedupe key for one report (spec §Journal). */
-export function journalFromReport(r: AwayReport): JournalFromReport {
-  const events = r.items.map(({ kind, text }) => ({ kind, text }))
-  const lead =
-    r.mode === 'day' ? 'One day later' : `While you were away (${durationLabel(r.hours)})`
-  const note = events.length
-    ? `${lead}: ${events.map((e) => e.text).join(' ')}`
-    : 'A quiet stretch. The tank rested while you were away.'
-  return { note, events, key: `${r.mode}:${r.from}:${r.to}` }
-}
-
 /**
  * Pushes the simulated world's care report, gauges and day count to the store, logs the report (unless it is
- * already the newest one), opens the card on it and, when asked and signed in with a terrarium open, adds an
- * automatic journal entry, which therefore carries the post-simulation day and gauges.
+ * already the newest one) and opens the card on it.
  */
-export function recordReport(r: AwayReport, opts: { journal: boolean }): void {
+export function recordReport(r: AwayReport): void {
   const world = tryGetWorld()
   if (world) {
     refreshCareReport(world, appStore.get(studioStateAtom))
@@ -56,12 +36,6 @@ export function recordReport(r: AwayReport, opts: { journal: boolean }): void {
     appStore.set(pushAwayReportAtom, r)
   }
   appStore.set(openAwayAtom, 0)
-  if (opts.journal && appStore.get(phaseAtom) === 'cloud' && appStore.get(activeIdAtom)) {
-    const { note, events, key } = journalFromReport(r)
-    account
-      .addJournalEntry(note, true, { events, key })
-      .catch((e: unknown) => account.handleCloudError(e))
-  }
 }
 
 /**
@@ -99,11 +73,11 @@ export function plusOneDay(rng: () => number = Math.random, now: number = Date.n
       msg = `Day ${dayCount}: plants grew${cycling ? ', pool still cycling' : ''}`
     }
   })
-  if (report) recordReport(report, { journal: true })
+  if (report) recordReport(report)
   return msg
 }
 
-/** The ⋯ menu's "Preview a gap": simulates `hours` ending now, logs and opens the card, never journals. */
+/** The ⋯ menu's "Preview a gap": simulates `hours` ending now, logs and opens the card. */
 export function previewGap(hours: number): void {
   const to = Date.now()
   const from = to - hours * 36e5
@@ -116,7 +90,7 @@ export function previewGap(hours: number): void {
       preview: true,
     })
   })
-  if (r) recordReport(r, { journal: false })
+  if (r) recordReport(r)
 }
 
 /**

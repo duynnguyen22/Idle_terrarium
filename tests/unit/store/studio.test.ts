@@ -17,6 +17,7 @@ import {
   musicVolumeAtom,
   paceAtom,
   partialize,
+  persistedStudioAtom,
   pumpFlowAtom,
   pushAwayReportAtom,
   resetStudioAtom,
@@ -30,6 +31,7 @@ import {
   substratesAtom,
   toggleHardwareAtom,
   waterSplitAtom,
+  writeStudioSave,
 } from '@/store/studio'
 
 function awayReport(from: number, to: number): AwayReport {
@@ -68,10 +70,14 @@ beforeEach(() => {
   memoryStorage = makeMemoryStorage()
 })
 
-/** A fresh jotai store bound to `storage` (the old `createStudioStore(storage)`). */
+/**
+ * A fresh jotai store loaded from `storage` that writes every persisted change straight back, so
+ * these tests check the saved shape without the save controller's timer.
+ */
 function createStudio(storage: Storage = memoryStorage) {
   const store = createStore()
   bindStudioStorage(store, storage)
+  store.sub(persistedStudioAtom, () => writeStudioSave(store, storage))
   return store
 }
 

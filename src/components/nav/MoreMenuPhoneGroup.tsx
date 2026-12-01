@@ -1,6 +1,5 @@
 import { useAtomValue } from 'jotai'
 import type { ReactNode } from 'react'
-import { useAccountActions } from '@/components/account/auth/authEnv'
 import {
   DropdownMenuGroup,
   DropdownMenuItem,
@@ -9,7 +8,6 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu'
-import { phaseAtom, userAtom } from '@/services/account'
 import { plusOneDay } from '@/services/awayFlow'
 import { audioEnabledAtom, realTimeModeAtom, timeSpeedAtom } from '@/store/studio'
 import { showToast } from '@/store/toast'
@@ -53,24 +51,11 @@ function RowIcon({ children }: { children: ReactNode }) {
 
 /** Handheld-only rows standing in for the top-bar controls that no longer fit (spec 813–828). */
 export function MoreMenuPhoneGroup() {
-  const phase = useAtomValue(phaseAtom)
-  const name = useAtomValue(userAtom)?.name ?? ''
   const active = activeSpeed(useAtomValue(realTimeModeAtom), useAtomValue(timeSpeedAtom))
   const audioEnabled = useAtomValue(audioEnabledAtom)
-  const { openPanel } = useAccountActions()
-  // Same test as the header chip (chipStatus): only cloud and onboarding count as signed in.
-  const signedIn = phase === 'cloud' || phase === 'onboarding'
 
   return (
     <DropdownMenuGroup>
-      <DropdownMenuItem onSelect={openPanel} className={ROW}>
-        <RowIcon>
-          <circle cx="12" cy="8" r="4" />
-          <path d="M4.5 20c1.4-3.6 4.3-5.5 7.5-5.5s6.1 1.9 7.5 5.5" />
-        </RowIcon>
-        {signedIn ? `Account: ${name}` : 'Sign in to save your work'}
-      </DropdownMenuItem>
-      <DropdownMenuSeparator />
       <DropdownMenuLabel className="px-3 text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">
         Time
       </DropdownMenuLabel>

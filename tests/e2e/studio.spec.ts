@@ -1,5 +1,4 @@
 import { expect, test, type Page } from '@playwright/test'
-import { dismissWelcomePrompt } from './helpers'
 
 /** Live item count via the dev-only `window.__botanica` handle (see useTerrariumEngine). */
 const liveItemCount = (page: Page) =>
@@ -12,8 +11,6 @@ const liveItemCount = (page: Page) =>
 
 /** Items in the v6 Falls Lake scene: moss wall, falls, boulders, 9 flora, 5 fauna, 4 decor. */
 const FALLS_ITEM_COUNT = 21
-
-test.beforeEach(({ page }) => dismissWelcomePrompt(page))
 
 test('first run seeds the Falls Lake scene without clicking Biome', async ({ page }) => {
   await page.goto('/')
@@ -55,6 +52,12 @@ test('studio journey: biome, 5x, relax, persistence', async ({ page }) => {
     'aria-valuenow',
     '32',
   )
+  // Save by hand: flip the dock to manual and press Save rather than wait out the 2-minute timer.
+  const autoSave = page.getByRole('switch', { name: 'Auto-save' })
+  await autoSave.click()
+  await expect(autoSave).toHaveAttribute('aria-checked', 'false')
+  await page.locator('#save-dock').getByRole('button', { name: 'Save' }).click()
+  await expect(page.locator('#save-dock').getByRole('status')).toHaveText('Saved just now')
   await expect
     .poll(() =>
       page.evaluate(() => {
@@ -90,6 +93,10 @@ test('studio journey: biome, 5x, relax, persistence', async ({ page }) => {
   // STUDIO_VERSION in src/store/studio/persisted.ts; importing it here would run the store, which needs localStorage.
   expect(persisted).toEqual({ version: 5, items: count, pumpFlow: 'strong', waterSplit: 0.32 })
   await expect.poll(() => liveItemCount(page)).toBe(count)
+  await expect(page.getByRole('switch', { name: 'Auto-save' })).toHaveAttribute(
+    'aria-checked',
+    'false',
+  )
   await expect(
     page.getByRole('radiogroup', { name: 'Waterfall pump' }).getByRole('radio', { name: 'Strong' }),
   ).toBeChecked()

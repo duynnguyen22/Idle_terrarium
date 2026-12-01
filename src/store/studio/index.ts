@@ -9,13 +9,7 @@ export {
   type LampColor,
   type StudioState,
 } from './state'
-export {
-  partialize,
-  STUDIO_STORAGE_KEY,
-  STUDIO_VERSION,
-  type GardenSnapshot,
-  type PersistedStudio,
-} from './persisted'
+export { partialize, STUDIO_STORAGE_KEY, STUDIO_VERSION, type PersistedStudio } from './persisted'
 export {
   activePourMaterialAtom,
   activeTabAtom,
@@ -62,4 +56,4 @@ export {
   worldSeedAtom,
   worldSnapshotAtom,
 } from './atoms'
-export { bindStudioStorage } from './storage'
+export { bindStudioStorage, writeStudioSave } from './storage'

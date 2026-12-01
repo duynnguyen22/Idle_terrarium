@@ -1,5 +1,4 @@
 import { expect, type Locator, type Page, test } from '@playwright/test'
-import { dismissWelcomePrompt } from './helpers'
 
 interface Cam {
   z: number
@@ -23,8 +22,6 @@ interface Handle {
   }
 }
 declare const window: Window & { __botanica?: Handle }
-
-test.beforeEach(({ page }) => dismissWelcomePrompt(page))
 
 // Runs against the dev server (playwright.config.ts), where `import.meta.env.DEV` exposes window.__botanica.
 

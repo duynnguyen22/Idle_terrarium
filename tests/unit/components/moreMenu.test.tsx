@@ -7,7 +7,6 @@ import { registerWorld, unregisterWorld } from '@/engine/engineBridge'
 import { createWorld } from '@/engine/world'
 import { appStore } from '@/store/appStore'
 import {
-  awayLogAtom,
   catchupEnabledAtom,
   createDefaultState,
   patchStudioAtom,
@@ -16,7 +15,6 @@ import {
 import { awayIndexAtom, resetOverlayAtom } from '@/store/overlay'
 import { toastAtom } from '@/store/toast'
 import { perfHudAtom, smoothDrawingAtom } from '@/store/view'
-import { account, patchAccountAtom, resetAccountAtom } from '@/services/account'
 
 const click = (el: HTMLElement) => act(() => void fireEvent.click(el))
 /** Radix opens its menu on pointerdown or Enter, not on click. */
@@ -61,7 +59,6 @@ beforeEach(() => {
 
 afterEach(() => {
   unregisterWorld()
-  appStore.set(resetAccountAtom)
   vi.restoreAllMocks()
 })
 
@@ -148,15 +145,5 @@ describe('MoreMenu time away', () => {
     expect(hud().getAttribute('aria-checked')).toBe('true')
     click(hud())
     expect(appStore.get(perfHudAtom)).toBe(false)
-  })
-
-  it('a preview adds no journal entry', async () => {
-    const add = vi.spyOn(account, 'addJournalEntry').mockResolvedValue(true)
-    appStore.set(patchAccountAtom, { phase: 'cloud', activeId: 'g_a' })
-    openMenu()
-    click(screen.getByRole('menuitem', { name: 'Preview a gap of 8 h' }))
-    await act(async () => {})
-    expect(appStore.get(awayLogAtom)).toHaveLength(1)
-    expect(add).not.toHaveBeenCalled()
   })
 })

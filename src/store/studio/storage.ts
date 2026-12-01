@@ -33,20 +33,27 @@ function sanitizeSaved(saved: Partial<StudioState>): Partial<StudioState> {
   return out
 }
 
-function writeSave(storage: Storage, state: PersistedStudio): void {
+function writeSave(storage: Storage, state: PersistedStudio): boolean {
   try {
     storage.setItem(STUDIO_STORAGE_KEY, JSON.stringify({ state, version: STUDIO_VERSION }))
+    return true
   } catch {
-    // Storage full or blocked: the session keeps working, it just will not survive a reload.
+    // Storage full or blocked: the caller decides how to tell the player.
+    return false
   }
 }
 
+/** Writes the persisted studio fields to `storage`. Returns false when the browser refused it. */
+export function writeStudioSave(store: Store, storage: Storage): boolean {
+  return writeSave(storage, store.get(persistedStudioAtom))
+}
+
 /**
- * Loads the studio save from `storage` into `store`, then writes every later change of a persisted
- * field back. When the key is absent and a prototype save parses, its mapped values seed the state
- * (the old key is never deleted). Returns the unsubscribe.
+ * Loads the studio save from `storage` into `store`. When the key is absent and a prototype save
+ * parses, its mapped values seed the state (the old key is never deleted). Later writes happen only
+ * through `writeStudioSave`, which the save controller calls on its timer or on the player's click.
  */
-export function bindStudioStorage(store: Store, storage: Storage): () => void {
+export function bindStudioStorage(store: Store, storage: Storage): void {
   let raw: string | null = null
   try {
     raw = storage.getItem(STUDIO_STORAGE_KEY)
@@ -90,7 +97,6 @@ export function bindStudioStorage(store: Store, storage: Storage): () => void {
     store.set(patchStudioAtom, patch)
   }
 
-  // Like the persist middleware: a migrated save is written back at once; otherwise only changes are.
+  // Like the persist middleware: a migrated save is written back at once in the new shape.
   if (migrated) writeSave(storage, store.get(persistedStudioAtom))
-  return store.sub(persistedStudioAtom, () => writeSave(storage, store.get(persistedStudioAtom)))
 }

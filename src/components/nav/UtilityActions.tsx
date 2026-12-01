@@ -1,5 +1,4 @@
 import { useAtomValue } from 'jotai'
-import { AccountChip } from '@/components/account/AccountChip'
 import { Button } from '@/components/ui/button'
 import { LineIcon } from '@/components/ui/LineIcon'
 import { appStore } from '@/store/appStore'
@@ -22,7 +21,6 @@ export function UtilityActions() {
 
   return (
     <div className="flex shrink-0 items-center gap-1 lg:gap-1.5">
-      <AccountChip />
       <Button
         variant={growthOpen ? 'default' : 'sand'}
         aria-haspopup="dialog"

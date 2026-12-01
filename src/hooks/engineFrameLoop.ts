@@ -50,7 +50,11 @@ function stepSimulation(world: EngineWorld, perf: PerfState, dt: number, timesta
 
   // Read before tick: this frame renders the state the frame started with.
   const state = appStore.get(studioStateAtom)
-  tick(world, dt, timestamp, { onCue: play, onToast: showToast, commit: commitWorld })
+  tick(world, dt, timestamp, {
+    onCue: play,
+    onToast: showToast,
+    commit: () => commitWorld('engine'),
+  })
   if (world.pourSettled) {
     // Pointer-up committed before the last particles landed; commit once more outside the frame.
     world.pourSettled = false

@@ -2,7 +2,6 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { StudioLayout } from '@/components/layout/StudioLayout'
 import { UtilityActions } from '@/components/nav/UtilityActions'
-import { WELCOME_KEY, panelOpenAtom, patchAccountAtom, resetAccountAtom } from '@/services/account'
 import { appStore } from '@/store/appStore'
 import { layoutModeAtom, openSheetAtom, sheetLevelAtom } from '@/store/layout'
 import { drawerAtom, resetOverlayAtom } from '@/store/overlay'
@@ -51,8 +50,6 @@ const menu = () => within(screen.getByRole('menu'))
 
 beforeEach(() => {
   appStore.set(patchStudioAtom, createDefaultState())
-  appStore.set(resetAccountAtom)
-  localStorage.setItem(WELCOME_KEY, '1')
   stubMedia('phone')
 })
 
@@ -61,7 +58,6 @@ afterEach(() => {
   appStore.set(relaxModeAtom, false)
   appStore.set(layoutModeAtom, 'desktop')
   appStore.set(sheetLevelAtom, 'half')
-  appStore.set(resetAccountAtom)
   vi.unstubAllGlobals()
 })
 
@@ -105,14 +101,6 @@ describe('phone top bar and More menu', () => {
         .getByRole('menuitem', { name: /Ambient sound/ })
         .querySelector('small'),
     ).toHaveTextContent('On')
-  })
-
-  it('signed-out account row opens the account panel', () => {
-    appStore.set(patchAccountAtom, { phase: 'signedout' })
-    render(<StudioLayout>{null}</StudioLayout>)
-    openMenu()
-    click(menu().getByRole('menuitem', { name: 'Sign in to save your work' }))
-    expect(appStore.get(panelOpenAtom)).toBe(true)
   })
 
   it('landscape renders no header and a More tab in the rail', () => {
